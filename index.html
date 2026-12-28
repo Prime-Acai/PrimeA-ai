@@ -1213,7 +1213,7 @@
             </div>
 
             <!-- 🟢 CONFERÊNCIA AUTOMÁTICA DE PIX POR IA (OPCIONAL NO CHECKOUT) -->
-            <div id="pix-ai-upload-box" class="mb-4 p-4 bg-emerald-50/70 border-2 border-dashed border-emerald-300/90 rounded-2xl text-left space-y-3 transition-all">
+            <div id="pix-ai-upload-box" class="hidden mb-4 p-4 bg-emerald-50/70 border-2 border-dashed border-emerald-300/90 rounded-2xl text-left space-y-3 transition-all">
               <div class="flex items-start gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <i data-lucide="scan-line" class="w-4 h-4"></i>
@@ -1452,17 +1452,17 @@
     <span class="text-xs font-bold tracking-wide" id="toast-msg">Sucesso</span>
   </div>
 
-  <!-- MODAL: AVISO DE JANELA DE RETIRADA -->
+  <!-- MODAL: AVISO DE JANELA DE RETIRADA & CONFIRMAÇÃO WHATSAPP -->
   <div id="order-pickup-modal" class="fixed inset-0 z-[200] bg-slate-900/70 backdrop-blur-md hidden flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-[2.5rem] shadow-2xl overflow-hidden animate-slide-up">
-      <div class="bg-gradient-to-br from-green-500 to-emerald-600 p-8 text-center">
-        <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
-          <i data-lucide="check-circle-2" class="w-9 h-9 text-white"></i>
+      <div class="bg-gradient-to-br from-green-500 to-emerald-600 p-7 text-center">
+        <div class="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="message-circle" class="w-8 h-8 text-white"></i>
         </div>
-        <h3 class="font-display font-black text-2xl text-white mb-1">Pedido Enviado!</h3>
-        <p class="text-green-100 text-xs font-medium">Seu pedido está aguardando retirada</p>
+        <h3 class="font-display font-black text-2xl text-white mb-1">Falta só 1 passo!</h3>
+        <p class="text-green-100 text-xs font-medium">Clique abaixo para enviar seu pedido no WhatsApp</p>
       </div>
-      <div class="p-6 space-y-4">
+      <div class="p-6 space-y-3.5">
         <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
           <div class="flex items-start gap-3 mb-3">
             <div class="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
@@ -1485,10 +1485,19 @@
           </div>
         </div>
 
+        <p class="text-[10px] text-slate-500 font-bold text-center leading-snug px-2">
+          🛡️ Seu pedido só é confirmado após o envio da mensagem no WhatsApp (pedidos não enviados são cancelados automaticamente).
+        </p>
+
         <button id="btn-go-whatsapp" onclick="window.goToWhatsApp()"
-          class="w-full py-4 bg-gradient-to-r from-whatsapp-500 to-whatsapp-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-green-500/20 flex items-center justify-center gap-3 active:scale-95 transition-all">
+          class="w-full py-4 bg-gradient-to-r from-whatsapp-500 to-whatsapp-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-green-500/20 flex items-center justify-center gap-3 active:scale-95 transition-all disabled:opacity-60">
           <i data-lucide="message-circle" class="w-5 h-5 fill-white/20"></i>
-          Entendi! Abrir WhatsApp
+          <span>Entendi! Abrir WhatsApp</span>
+        </button>
+
+        <button type="button" id="btn-cancel-pickup-modal" onclick="window.cancelPendingOrderModal()"
+          class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl font-bold text-xs transition-all active:scale-95">
+          Voltar e revisar pedido
         </button>
       </div>
     </div>
@@ -1639,7 +1648,7 @@
         adicionaisExtras: [], // Adicionais pagos: [{name, price, available}]
         iaConfig: {
           ativa: true,
-          pixVerificacaoAtiva: true,
+          pixVerificacaoAtiva: false,
           modelo: 'gemini-helium',
           tomVoz: 'amigavel',
           apiKey: '',
@@ -1649,6 +1658,11 @@
           rateLimitPerMin: 5,
           rateLimitPerDay: 30,
           pixLimitPerHour: 6
+        },
+        antiDuplicidadeConfig: {
+          autoExcluirAtivo: true,
+          tempoExpiracaoMin: 10,
+          janelaAntiDuplicidadeMin: 3
         }
       },
       products: [],
@@ -1828,6 +1842,9 @@
             }
             if (data.iaConfig) {
               state.config.iaConfig = { ...(state.config.iaConfig || {}), ...data.iaConfig };
+            }
+            if (data.antiDuplicidadeConfig) {
+              state.config.antiDuplicidadeConfig = { ...(state.config.antiDuplicidadeConfig || {}), ...data.antiDuplicidadeConfig };
             }
 
             // Atualiza UI de entrega/retirada e IA
@@ -3930,100 +3947,141 @@
         qty: i.qty || 1
       }));
 
-      // Salva no Firebase AGUARDANDO a confirmação
-      try {
-        await Promise.race([firebaseReady, new Promise((_, r) => setTimeout(() => r(new Error("Timeout")), 8000))]);
-        if (db && firebaseConnected) {
-          await db.collection('pedidos').add({
-            cliente: name || 'Sem Nome',
-            telefone: phone || '',
-            pagamento: method || '',
-            comprovantePix: pixReceiptPayload,
-            subtotal: subTotalVal || 0,
-            total: totalVal || 0,
-            cupomInfo: state.appliedCupom ? state.appliedCupom : null,
-            brindeGanho: brindeGanho,
-            cupomSorteio: cupomSorteioInfo,
-            pontosGanhos: isFidelidadeAtiva() ? (pontosGanhos || 0) : 0,
-            itens: cartSnapshot,
-            obsGeral: obsGeneral,
-            data: new Date().toISOString(),
-            status: 'novo',
-            delivery: isEntrega ? "Entrega" : "Retirada",
-            tipoEntrega: isEntrega ? "Entrega" : "Retirada",
-            taxaEntrega: isEntrega ? taxaEntrega : 0,
-            bairro: isEntrega ? bairroNome : "",
-            enderecoEntrega: isEntrega ? {
-              bairro: bairroNome,
-              rua: rua,
-              numero: numero,
-              complemento: complemento
-            } : null,
-            isVIP: isFidelidadeAtiva() ? (state.userOrderCount >= (state.pontosMeta || 10)) : false
-          });
-          
-          let promoActive = state.config.promocoes && state.config.promocoes.ativa;
-          const deveCreditarPontosFidelidade = isFidelidadeAtiva() && pontosGanhos > 0;
-          if (deveCreditarPontosFidelidade || promoActive) {
-            try {
-              const phoneKey = phone.replace(/\D/g, '');
-              const fidRef = db.collection('clientes_fidelidade').doc(phoneKey);
-              const fidSnap = await fidRef.get();
-              const existingData = fidSnap.exists ? fidSnap.data() : {};
-              
-              let updatePayload = {
-                telefone: phoneKey,
-                lastUpdate: new Date().toISOString()
-              };
+      // 🛡️ ANTI-DUPLICIDADE: assinatura única do pedido + checagem de reenvio recente
+      const antiDupCfg = (state.config && state.config.antiDuplicidadeConfig) || {};
+      const dupWindowMin = Math.max(1, parseInt(antiDupCfg.janelaAntiDuplicidadeMin, 10) || 3);
+      const pedidoHash = window.buildOrderFingerprint({
+        phone,
+        totalVal,
+        deliveryType: isEntrega ? 'Entrega' : 'Retirada',
+        bairroNome,
+        cartSnapshot
+      });
 
-              if (deveCreditarPontosFidelidade) {
-                  const ptAcaiAtual = (existingData.pontos_acai !== undefined && existingData.pontos_acai !== null) ? existingData.pontos_acai : ((existingData.pontos !== undefined && existingData.pontos !== null) ? existingData.pontos : 0);
-                  const ptSorveteAtual = (existingData.pontos_sorvete !== undefined && existingData.pontos_sorvete !== null) ? existingData.pontos_sorvete : 0;
-                  updatePayload.pontos_acai = ptAcaiAtual + pontosGanhosAcai;
-                  updatePayload.pontos_sorvete = ptSorveteAtual + pontosGanhosSorvete;
-              }
+      const phoneNum = state.config.phone ? state.config.phone.replace(/\D/g, '') : "5579996040320";
+      const whatsappUrl = `https://api.whatsapp.com/send?phone=${phoneNum}&text=${encodeURIComponent(msg)}`;
 
-              if (promoActive) {
-                  const valorPromoAtual = existingData.valor_promo || 0;
-                  updatePayload.valor_promo = valorPromoAtual + 5;
-              }
-
-              await fidRef.set(updatePayload, { merge: true });
-            } catch (fidErr) {
-              console.error("Erro ao atualizar fidelidade/promo:", fidErr);
-            }
-          }
-          console.log("✅ Pedido salvo no Firebase!");
-        } else {
-          throw new Error("Firebase não conectado");
-        }
-      } catch (e) {
-        console.error("Erro Firebase:", e);
-        window.toast("Aviso: Falha ao registrar no sistema central. O pedido será enviado APENAS por WhatsApp.", "warning");
-        // Dá um tempo para o usuário ler o aviso antes do redirecionamento
-        await new Promise(r => setTimeout(r, 2000));
+      // Se o MESMO pedido acabou de ser enviado há menos de X min, NÃO duplica no site — apenas reabre o WhatsApp!
+      const recentDup = window.getRecentOrderLock(pedidoHash, dupWindowMin);
+      if (recentDup) {
+        [btn, btnStep3].forEach(b => { if (b && originalHtml) b.innerHTML = originalHtml; });
+        window.validateCheckout();
+        window.toast("Este pedido já foi registrado! Reabrindo o WhatsApp sem duplicar.", "warning");
+        window.location.href = recentDup.whatsappUrl || whatsappUrl;
+        return;
       }
 
-      // Guarda status do comprovante antes de limpar o carrinho
+      // Guarda o pedido PREPARADO em memória (NÃO grava no Firebase antes do cliente clicar em "Entendi! Abrir WhatsApp"!)
+      const autoExcluirAtivo = antiDupCfg.autoExcluirAtivo !== false;
+      const tempoExpMin = Math.max(3, parseInt(antiDupCfg.tempoExpiracaoMin, 10) || 10);
+      const promoActive = Boolean(state.config.promocoes && state.config.promocoes.ativa);
+      const deveCreditarPontosFidelidade = isFidelidadeAtiva() && pontosGanhos > 0;
+
+      window._pendingOrderSubmission = {
+        pedidoHash,
+        dupWindowMin,
+        autoExcluirAtivo,
+        tempoExpMin,
+        whatsappUrl,
+        pixReceiptStatus: pixReceiptPayload ? pixReceiptPayload.status : null,
+        loyaltyPayload: (deveCreditarPontosFidelidade || promoActive) ? {
+          phoneKey: phone.replace(/\D/g, ''),
+          creditarPontos: deveCreditarPontosFidelidade,
+          pontosAcai: pontosGanhosAcai || 0,
+          pontosSorvete: pontosGanhosSorvete || 0,
+          promoActive
+        } : null,
+        firestoreDoc: {
+          cliente: name || 'Sem Nome',
+          telefone: phone || '',
+          pagamento: method || '',
+          comprovantePix: pixReceiptPayload,
+          subtotal: subTotalVal || 0,
+          total: totalVal || 0,
+          cupomInfo: state.appliedCupom ? state.appliedCupom : null,
+          brindeGanho: brindeGanho,
+          cupomSorteio: cupomSorteioInfo,
+          pontosGanhos: isFidelidadeAtiva() ? (pontosGanhos || 0) : 0,
+          itens: cartSnapshot,
+          obsGeral: obsGeneral,
+          pedidoHash,
+          delivery: isEntrega ? "Entrega" : "Retirada",
+          tipoEntrega: isEntrega ? "Entrega" : "Retirada",
+          taxaEntrega: isEntrega ? taxaEntrega : 0,
+          bairro: isEntrega ? bairroNome : "",
+          enderecoEntrega: isEntrega ? {
+            bairro: bairroNome,
+            rua: rua,
+            numero: numero,
+            complemento: complemento
+          } : null,
+          isVIP: isFidelidadeAtiva() ? (state.userOrderCount >= (state.pontosMeta || 10)) : false
+        }
+      };
+
       window._lastOrderPixStatus = pixReceiptPayload ? pixReceiptPayload.status : null;
+      pendingWhatsAppUrl = whatsappUrl;
 
-      // Limpa o carrinho LOCALMENTE antes de sair da página
-      state.cart = [];
-      saveCart();
-      if (window.clearPixReceipt) window.clearPixReceipt(true);
-      window.stopPixTimer();
+      // Restaura o botão de checkout caso o cliente decida voltar no modal
+      [btn, btnStep3].forEach(b => { if (b && originalHtml) b.innerHTML = originalHtml; });
+      window.validateCheckout();
 
-      [btn, btnStep3].forEach(b => {
-        if (b) b.innerHTML = 'Pedido Enviado! ✅';
-      });
-      window.toast("Pedido enviado! ✅");
+      // Mostra o modal: o pedido só será gravado no Firebase quando o cliente confirmar e abrir o WhatsApp!
+      window.showOrderPickupModal();
+    };
 
-      // Guarda a URL do WhatsApp para abrir após o aviso de retirada
-      const phoneNum = state.config.phone ? state.config.phone.replace(/\D/g, '') : "5579996040320";
-      pendingWhatsAppUrl = `https://api.whatsapp.com/send?phone=${phoneNum}&text=${encodeURIComponent(msg)}`;
+    // 🛡️ FUNÇÕES ANTI-DUPLICIDADE DE PEDIDOS
+    const ORDER_LOCK_KEY = 'prime_last_order_lock_v1';
 
-      // Mostra o modal de aviso de janela de retirada antes de redirecionar
-      setTimeout(() => window.showOrderPickupModal(), 600);
+    window.buildOrderFingerprint = ({ phone, totalVal, deliveryType, bairroNome, cartSnapshot }) => {
+      const phoneDigits = String(phone || '').replace(/\D/g, '');
+      const itemsStr = (cartSnapshot || [])
+        .map(i => `${(i.name || '').trim().toLowerCase()}|${i.qty || 1}|${(parseFloat(i.price) || 0).toFixed(2)}|${(i.obs || '').trim().toLowerCase()}`)
+        .sort()
+        .join(';;');
+      const raw = `${phoneDigits}#${(parseFloat(totalVal) || 0).toFixed(2)}#${deliveryType || 'Retirada'}#${(bairroNome || '').trim().toLowerCase()}#${itemsStr}`;
+      // Hash determinístico FNV-1a 32-bit (2 rodadas para baixa colisão)
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < raw.length; i++) {
+        const c = raw.charCodeAt(i);
+        h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c; h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return 'ord_' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    };
+
+    window.getRecentOrderLock = (pedidoHash, windowMin = 3) => {
+      try {
+        const raw = window.safeStorage.getItem(ORDER_LOCK_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const cutoff = Date.now() - (windowMin * 60 * 1000);
+        if (parsed && parsed.pedidoHash === pedidoHash && typeof parsed.createdAt === 'number' && parsed.createdAt > cutoff) {
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
+    };
+
+    window.saveRecentOrderLock = (pedidoHash, whatsappUrl, docId = '') => {
+      try {
+        window.safeStorage.setItem(ORDER_LOCK_KEY, JSON.stringify({
+          pedidoHash,
+          whatsappUrl,
+          docId,
+          createdAt: Date.now()
+        }));
+      } catch (_) {}
+    };
+
+    window.cancelPendingOrderModal = () => {
+      if (window._isConfirmingWhatsAppOrder) return;
+      const modal = document.getElementById('order-pickup-modal');
+      if (modal) modal.classList.add('hidden');
+      window._pendingOrderSubmission = null;
+      pendingWhatsAppUrl = null;
+      window.validateCheckout();
     };
 
     // ⏱ PIX TIMER FUNCTIONS
@@ -4135,13 +4193,127 @@
       }
     };
 
-    window.goToWhatsApp = () => {
+    window.goToWhatsApp = async () => {
+      if (window._isConfirmingWhatsAppOrder) return;
+      const pending = window._pendingOrderSubmission;
+      const targetUrl = (pending && pending.whatsappUrl) || pendingWhatsAppUrl;
+      if (!targetUrl) {
+        const modal = document.getElementById('order-pickup-modal');
+        if (modal) modal.classList.add('hidden');
+        return;
+      }
+
+      window._isConfirmingWhatsAppOrder = true;
+      const goBtn = document.getElementById('btn-go-whatsapp');
+      const cancelBtn = document.getElementById('btn-cancel-pickup-modal');
+      if (goBtn) {
+        goBtn.disabled = true;
+        goBtn.innerHTML = '<div class="spinner"></div><span>Registrando e abrindo WhatsApp...</span>';
+      }
+      if (cancelBtn) cancelBtn.disabled = true;
+
+      try {
+        if (pending) {
+          // 1. Checa trava local anti-duplicidade
+          const localDup = window.getRecentOrderLock(pending.pedidoHash, pending.dupWindowMin);
+          let alreadyExists = Boolean(localDup);
+          let createdDocId = localDup ? (localDup.docId || '') : '';
+
+          // 2. Salva no Firebase SOMENTE AGORA que o cliente clicou para ir ao WhatsApp (+ trava anti-duplicidade no Firestore)
+          if (!alreadyExists) {
+            try {
+              await Promise.race([firebaseReady, new Promise((_, r) => setTimeout(() => r(new Error("Timeout")), 8000))]);
+              if (db && firebaseConnected) {
+                // Verifica no Firestore se já existe pedido idêntico na janela anti-duplicidade (protege mesmo em abas/reloads diferentes)
+                try {
+                  const dupSnap = await db.collection('pedidos')
+                    .where('pedidoHash', '==', pending.pedidoHash)
+                    .limit(5)
+                    .get();
+                  const cutoffMs = Date.now() - (pending.dupWindowMin * 60 * 1000);
+                  const foundDup = dupSnap.docs.find(d => {
+                    const dt = Date.parse(d.data().data || '');
+                    return !isNaN(dt) && dt > cutoffMs;
+                  });
+                  if (foundDup) {
+                    alreadyExists = true;
+                    createdDocId = foundDup.id;
+                    console.log("🛡️ Duplicidade bloqueada no Firestore! Pedido já existe:", foundDup.id);
+                  }
+                } catch (dupErr) {
+                  console.warn("Aviso na checagem anti-duplicidade:", dupErr);
+                }
+
+                if (!alreadyExists) {
+                  const nowMs = Date.now();
+                  const nowIso = new Date(nowMs).toISOString();
+                  const expiraEmIso = new Date(nowMs + (pending.tempoExpMin * 60 * 1000)).toISOString();
+                  const isAutoClean = pending.autoExcluirAtivo !== false;
+
+                  const docToSave = {
+                    ...pending.firestoreDoc,
+                    data: nowIso,
+                    status: isAutoClean ? 'aguardando_whatsapp' : 'novo',
+                    confirmadoWhatsApp: !isAutoClean,
+                    expiraEm: isAutoClean ? expiraEmIso : null,
+                    tempoExpiracaoMin: pending.tempoExpMin,
+                    pontosCreditados: !isAutoClean,
+                    pontosPendentes: isAutoClean ? pending.loyaltyPayload : null
+                  };
+
+                  const docRef = await db.collection('pedidos').add(docToSave);
+                  createdDocId = docRef.id;
+
+                  // Se auto-exclusão estiver DESLIGADA, credita pontos na hora como antes;
+                  // se estiver LIGADA, os pontos são creditados quando a loja confirma recebimento no WhatsApp!
+                  if (!isAutoClean && pending.loyaltyPayload) {
+                    try {
+                      const lp = pending.loyaltyPayload;
+                      const fidRef = db.collection('clientes_fidelidade').doc(lp.phoneKey);
+                      const fidSnap = await fidRef.get();
+                      const existingData = fidSnap.exists ? fidSnap.data() : {};
+                      const updatePayload = { telefone: lp.phoneKey, lastUpdate: nowIso };
+                      if (lp.creditarPontos) {
+                        const ptAcaiAtual = (existingData.pontos_acai !== undefined && existingData.pontos_acai !== null) ? existingData.pontos_acai : ((existingData.pontos !== undefined && existingData.pontos !== null) ? existingData.pontos : 0);
+                        const ptSorveteAtual = (existingData.pontos_sorvete !== undefined && existingData.pontos_sorvete !== null) ? existingData.pontos_sorvete : 0;
+                        updatePayload.pontos_acai = ptAcaiAtual + lp.pontosAcai;
+                        updatePayload.pontos_sorvete = ptSorveteAtual + lp.pontosSorvete;
+                      }
+                      if (lp.promoActive) {
+                        updatePayload.valor_promo = (existingData.valor_promo || 0) + 5;
+                      }
+                      await fidRef.set(updatePayload, { merge: true });
+                    } catch (fidErr) {
+                      console.error("Erro ao atualizar fidelidade/promo:", fidErr);
+                    }
+                  }
+                  console.log("✅ Pedido salvo no Firebase ao abrir WhatsApp:", createdDocId);
+                }
+              } else {
+                throw new Error("Firebase não conectado");
+              }
+            } catch (e) {
+              console.error("Erro Firebase:", e);
+              window.toast("Aviso: Falha ao registrar no sistema central. Enviando pedido pelo WhatsApp.", "warning");
+              await new Promise(r => setTimeout(r, 1200));
+            }
+          }
+
+          window.saveRecentOrderLock(pending.pedidoHash, targetUrl, createdDocId);
+          state.cart = [];
+          saveCart();
+          if (window.clearPixReceipt) window.clearPixReceipt(true);
+          window.stopPixTimer();
+          window._pendingOrderSubmission = null;
+        }
+      } finally {
+        window._isConfirmingWhatsAppOrder = false;
+      }
+
       const modal = document.getElementById('order-pickup-modal');
       if (modal) modal.classList.add('hidden');
-      if (pendingWhatsAppUrl) {
-        window.location.href = pendingWhatsAppUrl;
-        setTimeout(() => window.location.reload(), 2500);
-      }
+      window.location.href = targetUrl;
+      setTimeout(() => window.location.reload(), 2500);
     };
 
     function saveCart() { 
@@ -4523,7 +4695,7 @@
     window.syncAiVisibility = () => {
       const iaCfg = (state.config && state.config.iaConfig) || {};
       const assistantOn = iaCfg.ativa !== false;
-      const pixAiOn = iaCfg.pixVerificacaoAtiva !== false;
+      const pixAiOn = iaCfg.pixVerificacaoAtiva === true;
 
       const heroCard = document.getElementById('ai-hero-card');
       const floatBtn = document.getElementById('btn-ai-float');

@@ -1703,7 +1703,8 @@ Atenção especial:
   // ---------------- CONSULTOR IA DO PAINEL ADMINISTRATIVO ----------------
 
   function buildAdminAnalytics(adminState) {
-    const pedidos = safeArray(adminState && adminState.pedidos);
+    const rawPedidos = safeArray(adminState && adminState.pedidos);
+    const pedidos = rawPedidos.filter(p => !(p && p.status === 'aguardando_whatsapp' && p.confirmadoWhatsApp !== true));
     const products = safeArray(adminState && adminState.products);
     const config = (adminState && adminState.config) || {};
 

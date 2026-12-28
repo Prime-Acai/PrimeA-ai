@@ -458,6 +458,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <h3 class="text-slate-400 text-xs font-black uppercase tracking-widest mb-1">Total de Pedidos</h3>
                     <p id="stats-orders" class="text-4xl font-display font-black text-slate-900">0</p>
+                    <p id="stats-orders-pending" class="hidden text-[10px] font-black text-amber-600 uppercase tracking-wider mt-2"></p>
                 </div>
                 <div
                     class="bg-white p-6 lg:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-md transition-all">
@@ -535,15 +536,54 @@ document.addEventListener('DOMContentLoaded', function() {
         <!-- (Other tabs remain similarly structure but polished) -->
         <!-- PEDIDOS TAB -->
         <section id="tab-pedidos" class="tab-content space-y-8 animate-fade-in">
-            <header class="flex justify-between items-end">
+            <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
                     <h2 class="font-display font-black text-4xl text-slate-900 tracking-tight">Histórico</h2>
-                    <p class="text-slate-400 font-medium">Relatório completo de vendas</p>
+                    <p class="text-slate-400 font-medium">Relatório completo de vendas e proteção anti-duplicidade</p>
                 </div>
                 <button onclick="clearAllOrders()" class="px-6 py-4 bg-red-50 text-red-600 border-2 border-red-100 rounded-2xl font-black text-[10px] uppercase tracking-widest active:scale-95 transition-all flex items-center gap-2">
                     <i data-lucide="trash-2" class="w-4 h-4"></i> LIMPAR TODOS OS PEDIDOS
                 </button>
             </header>
+
+            <!-- 🛡️ BARRA ANTI-DUPLICIDADE & AUTO-EXCLUSÃO WHATSAPP -->
+            <div class="bg-gradient-to-r from-emerald-50 via-white to-amber-50 p-5 lg:p-6 rounded-[2rem] border border-emerald-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-display font-black text-base text-slate-900">Proteção Anti-Duplicidade &amp; Auto-Exclusão</h3>
+                            <span id="pending-wa-count-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase tracking-wider">0 aguardando WhatsApp</span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium mt-0.5 leading-snug">
+                            Bloqueia pedidos duplicados no site e exclui automaticamente pedidos que não chegarem no seu WhatsApp dentro do prazo.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer shadow-xs">
+                        <input type="checkbox" id="conf-auto-excluir-ativo" onchange="saveAntiDuplicidadeConfig()" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-[11px] font-black text-slate-700">Auto-excluir</span>
+                    </label>
+                    <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-xs">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Prazo:</span>
+                        <select id="conf-auto-excluir-min" onchange="saveAntiDuplicidadeConfig()" class="bg-transparent font-black text-xs text-slate-800 outline-none cursor-pointer">
+                            <option value="5">5 min</option>
+                            <option value="10" selected>10 min</option>
+                            <option value="15">15 min</option>
+                            <option value="20">20 min</option>
+                            <option value="30">30 min</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="limparPedidosExpiradosManual()"
+                        class="px-3.5 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl font-black text-[10px] uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Limpar Expirados
+                    </button>
+                </div>
+            </div>
+
             <div class="bg-white p-6 lg:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-50 pb-6">
                     <div class="flex flex-wrap gap-4 items-center">
@@ -552,8 +592,10 @@ document.addEventListener('DOMContentLoaded', function() {
                             <input type="text" id="filter-name" oninput="renderPedidos()" placeholder="Buscar por cliente..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs transition-all">
                         </div>
                         <input type="date" id="filter-date" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs">
-                        <select id="filter-payment" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs min-w-[170px]">
-                            <option value="">Todos Pagamentos</option>
+                        <select id="filter-payment" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs min-w-[180px]">
+                            <option value="">Todos Pedidos</option>
+                            <option value="aguardando_wa">⏳ Aguardando WhatsApp</option>
+                            <option value="confirmados">✅ Confirmados</option>
                             <option value="Pix">Pix (Todos)</option>
                             <option value="pix_ok">Pix Conferido IA ✅</option>
                             <option value="pix_divergente">Pix Divergente ⚠️</option>
@@ -1323,11 +1365,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
                             <div class="flex items-center justify-between p-4 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
                                 <div class="pr-3">
-                                    <h4 class="font-black text-sm text-emerald-950">🟢 Conferência Automática de Pix no Checkout</h4>
-                                    <p class="text-[11px] text-emerald-800/80 font-medium mt-0.5">Cliente envia o print/PDF do comprovante no checkout e a IA confere valor e recebedor automaticamente.</p>
+                                    <h4 class="font-black text-sm text-emerald-950">🟢 Conferência Automática de Pix no Checkout (Opcional)</h4>
+                                    <p class="text-[11px] text-emerald-800/80 font-medium mt-0.5">Desativada por padrão (substituída pela trava Anti-Duplicidade + Auto-Exclusão). Ligue aqui se quiser usar.</p>
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                    <input type="checkbox" id="ia-conf-pix" class="sr-only peer" checked>
+                                    <input type="checkbox" id="ia-conf-pix" class="sr-only peer">
                                     <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                                 </label>
                             </div>
@@ -2108,7 +2150,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     renderPedidos(); 
                     renderStats();
-                    updateIaTabStats(); 
+                    updateIaTabStats();
+                    runAutoCleanExpiredOrders();
                 }, (err) => console.error("Erro snapshot pedidos:", err));
             } catch (e) {
                 console.error("Erro ao inicializar admin:", e);
@@ -2234,16 +2277,203 @@ document.addEventListener('DOMContentLoaded', function() {
         // --- RENDERERS ---
         function renderAll() {
             if (!state.config) return;
-            renderProducts(); renderAccompaniments(); renderCremes(); renderCoberturas(); renderAdicionaisExtras(); fillConfigForm(); fillIaConfigForm(); renderStats(); updateIaTabStats(); lucide.createIcons();
+            renderProducts(); renderAccompaniments(); renderCremes(); renderCoberturas(); renderAdicionaisExtras(); fillConfigForm(); fillIaConfigForm(); fillAntiDuplicidadeForm(); renderStats(); updateIaTabStats(); lucide.createIcons();
         }
 
+        function isOrderAwaitingWhatsApp(p) {
+            return Boolean(p && p.status === 'aguardando_whatsapp' && p.confirmadoWhatsApp !== true);
+        }
+
+        function getAntiDuplicidadeConfig() {
+            const cfg = (state.config && state.config.antiDuplicidadeConfig) || {};
+            return {
+                autoExcluirAtivo: cfg.autoExcluirAtivo !== false,
+                tempoExpiracaoMin: Math.max(3, parseInt(cfg.tempoExpiracaoMin, 10) || 10),
+                janelaAntiDuplicidadeMin: Math.max(1, parseInt(cfg.janelaAntiDuplicidadeMin, 10) || 3)
+            };
+        }
+
+        function getOrderExpireMs(p) {
+            if (p && p.expiraEm) {
+                const t = Date.parse(p.expiraEm);
+                if (!isNaN(t)) return t;
+            }
+            const created = p && p.data ? Date.parse(p.data) : NaN;
+            const mins = (p && parseInt(p.tempoExpiracaoMin, 10)) || getAntiDuplicidadeConfig().tempoExpiracaoMin;
+            return isNaN(created) ? 0 : (created + mins * 60 * 1000);
+        }
+
+        function formatRemainingCountdown(expireMs) {
+            const diffSec = Math.max(0, Math.ceil((expireMs - Date.now()) / 1000));
+            const m = Math.floor(diffSec / 60);
+            const s = diffSec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function fillAntiDuplicidadeForm() {
+            const cfg = getAntiDuplicidadeConfig();
+            const cb = document.getElementById('conf-auto-excluir-ativo');
+            const sel = document.getElementById('conf-auto-excluir-min');
+            if (cb) cb.checked = cfg.autoExcluirAtivo;
+            if (sel) sel.value = String(cfg.tempoExpiracaoMin);
+        }
+
+        window.saveAntiDuplicidadeConfig = async () => {
+            const autoExcluirAtivo = document.getElementById('conf-auto-excluir-ativo')?.checked !== false;
+            const tempoExpiracaoMin = Math.max(3, parseInt(document.getElementById('conf-auto-excluir-min')?.value, 10) || 10);
+            const antiDuplicidadeConfig = {
+                ...getAntiDuplicidadeConfig(),
+                autoExcluirAtivo,
+                tempoExpiracaoMin
+            };
+            try {
+                await setDoc(doc(db, 'loja', 'config'), { antiDuplicidadeConfig }, { merge: true });
+                if (state.config) state.config.antiDuplicidadeConfig = antiDuplicidadeConfig;
+                toast(autoExcluirAtivo
+                    ? `Auto-exclusão ativa (${tempoExpiracaoMin} min sem confirmação no WhatsApp)! 🛡️`
+                    : 'Auto-exclusão desativada (trava anti-duplicidade continua ativa).');
+                runAutoCleanExpiredOrders();
+            } catch (e) {
+                console.error('Erro ao salvar antiDuplicidadeConfig:', e);
+                toast('Erro ao salvar configuração: ' + (e.message || e), 'error');
+            }
+        };
+
+        const _deletingExpiredIds = new Set();
+        async function runAutoCleanExpiredOrders(forceNotify = false) {
+            const cfg = getAntiDuplicidadeConfig();
+            if (!cfg.autoExcluirAtivo) return 0;
+            const now = Date.now();
+            const expired = (state.pedidos || []).filter(p => {
+                if (!isOrderAwaitingWhatsApp(p)) return false;
+                if (_deletingExpiredIds.has(p.id)) return false;
+                const expMs = getOrderExpireMs(p);
+                return expMs > 0 && now >= expMs;
+            });
+
+            if (expired.length === 0) {
+                if (forceNotify) toast('Nenhum pedido expirado para limpar! ✅');
+                return 0;
+            }
+
+            let removed = 0;
+            for (const p of expired) {
+                _deletingExpiredIds.add(p.id);
+                try {
+                    await deleteDoc(doc(db, 'pedidos', p.id));
+                    removed++;
+                } catch (e) {
+                    console.warn('Falha ao auto-excluir pedido expirado:', p.id, e);
+                } finally {
+                    _deletingExpiredIds.delete(p.id);
+                }
+            }
+            if (removed > 0) {
+                toast(`🧹 ${removed} pedido(s) não confirmado(s) no WhatsApp excluído(s) automaticamente.`);
+            }
+            return removed;
+        }
+
+        window.limparPedidosExpiradosManual = async () => {
+            await runAutoCleanExpiredOrders(true);
+        };
+
+        window.confirmarPedidoWhatsApp = async (orderId, event) => {
+            if (event && event.stopPropagation) event.stopPropagation();
+            const p = state.pedidos.find(x => x.id === orderId);
+            if (!p) return;
+            try {
+                await updateDoc(doc(db, 'pedidos', orderId), {
+                    status: 'confirmado',
+                    confirmadoWhatsApp: true,
+                    confirmadoEm: new Date().toISOString(),
+                    expiraEm: null,
+                    pontosCreditados: true
+                });
+
+                // Credita pontos de fidelidade/promoção pendentes somente após confirmar o pedido no WhatsApp!
+                if (p.pontosPendentes && !p.pontosCreditados && p.pontosPendentes.phoneKey) {
+                    try {
+                        const lp = p.pontosPendentes;
+                        const fidRef = doc(db, 'clientes_fidelidade', lp.phoneKey);
+                        const fidSnap = await getDoc(fidRef);
+                        const existingData = fidSnap.exists() ? fidSnap.data() : {};
+                        const updatePayload = { telefone: lp.phoneKey, lastUpdate: new Date().toISOString() };
+                        if (lp.creditarPontos) {
+                            const ptAcaiAtual = (existingData.pontos_acai !== undefined && existingData.pontos_acai !== null) ? existingData.pontos_acai : ((existingData.pontos !== undefined && existingData.pontos !== null) ? existingData.pontos : 0);
+                            const ptSorveteAtual = (existingData.pontos_sorvete !== undefined && existingData.pontos_sorvete !== null) ? existingData.pontos_sorvete : 0;
+                            updatePayload.pontos_acai = ptAcaiAtual + (lp.pontosAcai || 0);
+                            updatePayload.pontos_sorvete = ptSorveteAtual + (lp.pontosSorvete || 0);
+                        }
+                        if (lp.promoActive) {
+                            updatePayload.valor_promo = (existingData.valor_promo || 0) + 5;
+                        }
+                        await setDoc(fidRef, updatePayload, { merge: true });
+                    } catch (fidErr) {
+                        console.error('Erro ao creditar fidelidade ao confirmar WhatsApp:', fidErr);
+                    }
+                }
+
+                p.status = 'confirmado';
+                p.confirmadoWhatsApp = true;
+                p.expiraEm = null;
+                p.pontosCreditados = true;
+
+                renderPedidos();
+                renderStats();
+                updateIaTabStats();
+                const orderModal = document.getElementById('modal-order');
+                if (orderModal && !orderModal.classList.contains('hidden')) {
+                    viewOrderDetails(orderId);
+                }
+                toast(`✅ Pedido de ${p.cliente || 'cliente'} confirmado no WhatsApp!`);
+            } catch (e) {
+                console.error('Erro ao confirmar pedido:', e);
+                toast('Erro ao confirmar pedido: ' + (e.message || e), 'error');
+            }
+        };
+
+        // Atualiza contadores regressivos ao vivo (1s) e roda auto-exclusão (10s)
+        setInterval(() => {
+            document.querySelectorAll('[data-wa-expire-ms]').forEach(el => {
+                const expMs = parseInt(el.getAttribute('data-wa-expire-ms'), 10);
+                if (!expMs) return;
+                el.innerText = formatRemainingCountdown(expMs);
+            });
+        }, 1000);
+        setInterval(() => {
+            if (state.pedidos && state.pedidos.length > 0) runAutoCleanExpiredOrders(false);
+        }, 10000);
+
         function renderStats() {
-            const totalPedidos = state.pedidos.length;
-            const totalRevenue = state.pedidos.reduce((acc, p) => acc + (p.total || 0), 0);
+            const confirmedOrders = state.pedidos.filter(p => !isOrderAwaitingWhatsApp(p));
+            const pendingCount = state.pedidos.length - confirmedOrders.length;
+
+            const totalPedidos = confirmedOrders.length;
+            const totalRevenue = confirmedOrders.reduce((acc, p) => acc + (p.total || 0), 0);
             document.getElementById('stats-orders').innerText = totalPedidos;
             document.getElementById('stats-revenue').innerText = `R$ ${totalRevenue.toFixed(2).replace('.', ',')}`;
 
-            // RANKING LOGIC
+            const pendingHint = document.getElementById('stats-orders-pending');
+            if (pendingHint) {
+                if (pendingCount > 0) {
+                    pendingHint.innerText = `⏳ +${pendingCount} aguardando confirmação no WhatsApp`;
+                    pendingHint.classList.remove('hidden');
+                } else {
+                    pendingHint.classList.add('hidden');
+                }
+            }
+            const pendingBadge = document.getElementById('pending-wa-count-badge');
+            if (pendingBadge) {
+                if (pendingCount > 0) {
+                    pendingBadge.innerText = `⏳ ${pendingCount} aguardando WhatsApp`;
+                    pendingBadge.classList.remove('hidden');
+                } else {
+                    pendingBadge.classList.add('hidden');
+                }
+            }
+
+            // RANKING LOGIC (apenas pedidos confirmados)
             const coposCount = {};
             const extrasCount = {};
 
@@ -2263,7 +2493,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return foundExtras;
             };
 
-            state.pedidos.forEach(p => {
+            confirmedOrders.forEach(p => {
                 if (p.itens) {
                     p.itens.forEach(item => {
                         // contagem de copo
@@ -2367,7 +2597,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 const matchName = (p.cliente || 'Sem Nome').toLowerCase().includes(filterName);
                 const matchDate = filterDate ? new Date(p.data).toISOString().split('T')[0] === filterDate : true;
                 let matchPayment = true;
-                if (filterPayment === 'pix_ok') {
+                if (filterPayment === 'aguardando_wa') {
+                    matchPayment = isOrderAwaitingWhatsApp(p);
+                } else if (filterPayment === 'confirmados') {
+                    matchPayment = !isOrderAwaitingWhatsApp(p);
+                } else if (filterPayment === 'pix_ok') {
                     const st = p.comprovantePix && p.comprovantePix.status;
                     matchPayment = st === 'aprovado' || st === 'aprovado_manual';
                 } else if (filterPayment === 'pix_divergente') {
@@ -2392,20 +2626,28 @@ document.addEventListener('DOMContentLoaded', function() {
                     ? `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9px] font-black uppercase tracking-wider">🛵 Entrega (${escapeHTML(p.bairro || 'Delivery')})</span>`
                     : `<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-[9px] font-black uppercase tracking-wider">🏪 Retirada</span>`;
                 const pixAuditBadge = renderPixAuditBadge(p);
+                const awaitingWa = isOrderAwaitingWhatsApp(p);
+                const expireMs = awaitingWa ? getOrderExpireMs(p) : 0;
+                const waStatusBadge = awaitingWa
+                    ? `<span class="px-2.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1">⏳ Aguardando WhatsApp (<span data-wa-expire-ms="${expireMs}">${formatRemainingCountdown(expireMs)}</span>)</span>`
+                    : (p.status === 'confirmado' || p.confirmadoWhatsApp === true
+                        ? `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9px] font-black uppercase tracking-wider">✅ Confirmado</span>`
+                        : '');
 
                 return `
-                <div class="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-slate-50 transition-all group ${state.selectedOrders?.has(p.id) ? 'bg-brand-50/30' : ''}">
+                <div class="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-slate-50 transition-all group ${awaitingWa ? 'bg-amber-50/40 border-l-4 border-amber-400' : (state.selectedOrders?.has(p.id) ? 'bg-brand-50/30' : '')}">
                     <div class="flex items-start gap-5">
                          <div class="flex items-center h-14">
                               <input type="checkbox" onchange="toggleOrderSelection('${p.id}')" ${state.selectedOrders?.has(p.id) ? 'checked' : ''} class="w-5 h-5 rounded-lg border-2 border-slate-200 text-brand-600 focus:ring-brand-500 cursor-pointer">
                           </div>
-                          <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 group-hover:bg-brand-50 group-hover:text-brand-500 transition-colors">
-                               <i data-lucide="${isEntrega ? 'bike' : 'shopping-bag'}" class="w-7 h-7"></i>
+                          <div class="w-14 h-14 ${awaitingWa ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-400 group-hover:bg-brand-50 group-hover:text-brand-500'} rounded-2xl flex items-center justify-center transition-colors shrink-0">
+                               <i data-lucide="${awaitingWa ? 'clock' : (isEntrega ? 'bike' : 'shopping-bag')}" class="w-7 h-7"></i>
                           </div>
                           <div>
                                <h4 class="font-black text-slate-900 text-lg flex items-center gap-2 flex-wrap">
                                    ${escapeHTML(p.cliente || 'Sem Nome')} 
                                    <span class="px-2 py-0.5 bg-slate-100 rounded-lg text-[10px] text-slate-400 font-bold uppercase tracking-wider group-hover:bg-white transition-colors">#${escapeHTML(p.id.slice(-4))}</span>
+                                   ${waStatusBadge}
                                    ${deliveryBadge}
                                    ${pixAuditBadge}
                                    ${promoBadge}
@@ -2413,12 +2655,17 @@ document.addEventListener('DOMContentLoaded', function() {
                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">${p.data ? new Date(p.data).toLocaleString('pt-BR') : 'Data Desconhecida'}</p>
                           </div>
                     </div>
-                    <div class="flex items-center gap-10">
+                    <div class="flex items-center gap-6 flex-wrap justify-end">
                          <div class="text-right">
                               <p class="text-[10px] font-black uppercase text-slate-400 mb-1 tracking-widest">${escapeHTML(p.pagamento || 'N/A')}</p>
                               <p class="text-2xl font-display font-black text-slate-900 group-hover:text-brand-600 transition-colors">R$ ${(p.total || 0).toFixed(2).replace('.', ',')}</p>
                          </div>
                          <div class="flex items-center gap-2">
+                              ${awaitingWa ? `
+                                <button onclick="confirmarPedidoWhatsApp('${p.id}', event)" class="px-4 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-[10px] uppercase tracking-wider shadow-md shadow-emerald-600/20 active:scale-95 transition-all flex items-center gap-1.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Recebi no Whats
+                                </button>
+                              ` : ''}
                               <button onclick="viewOrderDetails('${p.id}')" class="p-4 bg-white border border-slate-100 rounded-2xl hover:border-brand-500 hover:text-brand-500 hover:shadow-lg active:scale-95 transition-all outline-none">
                                    <i data-lucide="eye" class="w-5 h-5"></i>
                               </button>
@@ -2436,18 +2683,29 @@ document.addEventListener('DOMContentLoaded', function() {
             // Recent orders (sempre os 5 mais recentes de state.pedidos, sem filtro, para o Dashboard)
             if (listRecent) {
                 const recentOrders = state.pedidos.slice(0, 5);
-                listRecent.innerHTML = recentOrders.length === 0 ? '<div class="p-10 text-center text-slate-300 font-bold uppercase tracking-widest text-[10px]">Sem pedidos recentes</div>' : recentOrders.map(p => `
-                     <div onclick="viewOrderDetails('${p.id}')" class="p-8 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
-                        <div class="flex items-center gap-4">
-                            <div class="w-2 h-10 ${p.comprovantePix && (p.comprovantePix.status === 'aprovado' || p.comprovantePix.status === 'aprovado_manual') ? 'bg-emerald-500' : (p.comprovantePix && (p.comprovantePix.status === 'divergente' || p.comprovantePix.status === 'revisar') ? 'bg-amber-500' : 'bg-brand-500')} rounded-full"></div>
-                            <div>
-                                 <h5 class="font-bold text-slate-800 flex items-center gap-2 flex-wrap">${escapeHTML(p.cliente || 'Sem Nome')} ${renderPixAuditBadge(p)}</h5>
+                listRecent.innerHTML = recentOrders.length === 0 ? '<div class="p-10 text-center text-slate-300 font-bold uppercase tracking-widest text-[10px]">Sem pedidos recentes</div>' : recentOrders.map(p => {
+                    const awaiting = isOrderAwaitingWhatsApp(p);
+                    const expMs = awaiting ? getOrderExpireMs(p) : 0;
+                    return `
+                     <div onclick="viewOrderDetails('${p.id}')" class="p-6 lg:p-8 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors cursor-pointer ${awaiting ? 'bg-amber-50/40' : ''}">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="w-2 h-10 ${awaiting ? 'bg-amber-400' : (p.comprovantePix && (p.comprovantePix.status === 'aprovado' || p.comprovantePix.status === 'aprovado_manual') ? 'bg-emerald-500' : 'bg-brand-500')} rounded-full shrink-0"></div>
+                            <div class="min-w-0">
+                                 <h5 class="font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                                    ${escapeHTML(p.cliente || 'Sem Nome')}
+                                    ${awaiting ? `<span class="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[9px] font-black uppercase">⏳ <span data-wa-expire-ms="${expMs}">${formatRemainingCountdown(expMs)}</span></span>` : ''}
+                                    ${renderPixAuditBadge(p)}
+                                 </h5>
                                  <p class="text-xs text-slate-400 font-medium">R$ ${(p.total || 0).toFixed(2).replace('.', ',')} • ${escapeHTML(p.pagamento || 'N/A')}</p>
                             </div>
                         </div>
-                        <span class="px-4 py-2 bg-slate-50 rounded-xl text-xs font-bold text-slate-600">${p.data ? new Date(p.data).toLocaleDateString('pt-BR') : '-'}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${awaiting ? `<button onclick="confirmarPedidoWhatsApp('${p.id}', event)" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase active:scale-95 transition-all">✅ Confirmar</button>` : ''}
+                            <span class="px-3 py-2 bg-slate-50 rounded-xl text-xs font-bold text-slate-600">${p.data ? new Date(p.data).toLocaleDateString('pt-BR') : '-'}</span>
+                        </div>
                      </div>
-                `).join('');
+                `;
+                }).join('');
             }
             lucide.createIcons();
         }
@@ -2616,8 +2874,33 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>`;
             }
 
+            // Bloco de Confirmação WhatsApp / Auto-Exclusão no Modal de Detalhes
+            let waConfirmHtml = '';
+            if (isOrderAwaitingWhatsApp(p)) {
+                const expMs = getOrderExpireMs(p);
+                waConfirmHtml = `
+                    <div class="p-5 bg-amber-50 rounded-2xl border-2 border-amber-300 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[10px] font-black text-amber-800 uppercase tracking-widest">⏳ Aguardando Envio no WhatsApp</p>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-200/80 text-amber-950 font-mono font-black text-xs" data-wa-expire-ms="${expMs}">${formatRemainingCountdown(expMs)}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-amber-900 leading-snug">
+                            Se o cliente não mandou a mensagem no seu WhatsApp, este pedido será <strong>excluído automaticamente</strong> quando o tempo acabar (e não entra no faturamento).
+                        </p>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="confirmarPedidoWhatsApp('${p.id}')" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all">
+                                ✅ Recebi no WhatsApp
+                            </button>
+                            <button type="button" onclick="closeOrderModal(); deleteOrder('${p.id}')" class="px-4 py-3 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-xl font-black text-xs uppercase tracking-wider active:scale-95 transition-all">
+                                Excluir
+                            </button>
+                        </div>
+                    </div>`;
+            }
+
             let html = `
                 <div class="space-y-4">
+                    ${waConfirmHtml}
                     <div class="p-5 bg-slate-50 rounded-2xl">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Cliente e Contato</p>
                         <p class="font-bold text-slate-800">${escapeHTML(p.cliente || 'Sem Nome')}</p>
@@ -4976,7 +5259,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const cfg = (state.config && state.config.iaConfig) || {};
             return {
                 ativa: cfg.ativa !== false,
-                pixVerificacaoAtiva: cfg.pixVerificacaoAtiva !== false,
+                pixVerificacaoAtiva: cfg.pixVerificacaoAtiva === true,
                 apiKey: cfg.apiKey || '',
                 proxyUrl: cfg.proxyUrl || '',
                 modelo: cfg.modelo || 'gemini-helium',
@@ -5189,7 +5472,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.saveIaStorePrefs = async () => {
             const prefs = {
                 ativa: document.getElementById('ia-conf-ativa')?.checked !== false,
-                pixVerificacaoAtiva: document.getElementById('ia-conf-pix')?.checked !== false,
+                pixVerificacaoAtiva: document.getElementById('ia-conf-pix')?.checked === true,
                 tomVoz: document.getElementById('ia-conf-tom')?.value || 'amigavel',
                 instrucoesExtras: (document.getElementById('ia-conf-instrucoes')?.value || '').trim()
             };
