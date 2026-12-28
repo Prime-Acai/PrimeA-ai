@@ -787,6 +787,66 @@
         </div>
       </div>
 
+      <!-- Assistente "Montador de Açaí" (IA em Tempo Real) -->
+      <div id="ai-hero-card" class="relative w-full mb-6 rounded-[2rem] overflow-hidden shadow-xl shadow-purple-950/15 border border-purple-400/20 bg-gradient-to-br from-purple-950 via-purple-900 to-indigo-950 p-5 text-white animate-slide-up">
+        <div class="absolute -top-12 -right-12 w-36 h-36 bg-fuchsia-500/20 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-violet-400/15 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                <i data-lucide="sparkles" class="w-5 h-5 text-fuchsia-200"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[9px] font-black uppercase tracking-wider">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Estoque ao vivo
+                  </span>
+                  <span class="text-[9px] font-black uppercase tracking-widest text-purple-200/80">IA Prime</span>
+                </div>
+                <h3 class="font-display font-black text-lg leading-tight text-white">Montador de Açaí</h3>
+              </div>
+            </div>
+            <button type="button" onclick="window.openAiAssistant()"
+              class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[10px] font-black uppercase tracking-wider text-white transition-all active:scale-95 shrink-0">
+              Abrir Chat
+            </button>
+          </div>
+
+          <p class="text-[11px] text-purple-100/90 font-medium leading-snug">
+            Diga o que você quer ou tire dúvidas de horário, taxas por bairro, fidelidade e promoções — coloco no carrinho em <strong>1 clique</strong>.
+          </p>
+
+          <!-- Entrada rápida inline -->
+          <form onsubmit="window.handleAiHeroSubmit(event)" class="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-1.5 focus-within:bg-white/15 focus-within:border-purple-300/50 transition-all">
+            <input type="text" id="ai-hero-input" maxlength="320"
+              placeholder='Ex: "400ml mais fit até R$ 25"...'
+              class="flex-1 bg-transparent text-xs font-semibold text-white placeholder:text-purple-200/70 px-2.5 py-2 outline-none min-w-0">
+            <button type="submit"
+              class="px-3.5 py-2 rounded-xl bg-white text-purple-950 hover:bg-purple-50 font-black text-[11px] flex items-center gap-1.5 shadow-md active:scale-95 transition-all shrink-0">
+              <span>Montar</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </form>
+
+          <!-- Chips rápidos -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <button type="button" onclick="window.openAiAssistant('Quero um açaí de 400ml mais fit até R$ 25')"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-purple-100 whitespace-nowrap transition-all active:scale-95">
+              400ml fit até R$ 25
+            </button>
+            <button type="button" onclick="window.openAiAssistant('Monta um bem caprichado com Nutella e morango')"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-purple-100 whitespace-nowrap transition-all active:scale-95">
+              Caprichado c/ Nutella e morango
+            </button>
+            <button type="button" onclick="window.openAiAssistant('Qual o horário e a taxa de entrega por bairro?')"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-purple-100 whitespace-nowrap transition-all active:scale-95">
+              Horário e taxas
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Filtro de Categorias -->
       <div class="flex gap-3 px-1 mb-6 relative">
         <span class="decor-festajunina" style="top: -15px; left: -10px; font-size: 2rem; transform: rotate(-25deg);">👒</span>
@@ -821,6 +881,13 @@
       </div>
 
     </main>
+
+    <!-- BOTÃO FLUTUANTE ASSISTENTE IA (MONTADOR DE AÇAÍ) -->
+    <button id="btn-ai-float" onclick="window.openAiAssistant()" aria-label="Abrir Montador de Açaí IA"
+      class="fixed bottom-[164px] right-6 z-40 h-12 px-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white rounded-full shadow-xl shadow-purple-900/30 border border-white/20 flex items-center gap-2 active:scale-90 transition-all hover:brightness-110">
+      <i data-lucide="sparkles" class="w-4 h-4 text-fuchsia-200"></i>
+      <span class="text-[11px] font-black tracking-wide">Montar IA</span>
+    </button>
 
     <!-- WHATSAPP FLUTUANTE -->
     <button onclick="window.openChat()"
@@ -1145,6 +1212,58 @@
               </button>
             </div>
 
+            <!-- 🟢 CONFERÊNCIA AUTOMÁTICA DE PIX POR IA (OPCIONAL NO CHECKOUT) -->
+            <div id="pix-ai-upload-box" class="mb-4 p-4 bg-emerald-50/70 border-2 border-dashed border-emerald-300/90 rounded-2xl text-left space-y-3 transition-all">
+              <div class="flex items-start gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <i data-lucide="scan-line" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-[11px] font-black text-emerald-950 uppercase tracking-wide">Conferência Automática de Pix</p>
+                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[8px] font-black uppercase border border-emerald-200">IA</span>
+                  </div>
+                  <p class="text-[10px] font-semibold text-emerald-900/80 leading-snug mt-0.5">
+                    Envie o print ou PDF do comprovante aqui mesmo: a IA confere valor e recebedor na hora e já avisa no painel da loja!
+                  </p>
+                </div>
+              </div>
+
+              <input type="file" id="pix-receipt-input" accept="image/*,application/pdf" class="hidden" onchange="window.handlePixReceiptUpload(this)">
+
+              <div id="pix-ai-empty-state">
+                <button type="button" onclick="document.getElementById('pix-receipt-input').click()"
+                  class="w-full py-3 px-4 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl font-black text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2">
+                  <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Enviar Print do Comprovante Pix</span>
+                </button>
+              </div>
+
+              <div id="pix-ai-preview-wrap" class="hidden space-y-2.5">
+                <div class="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-emerald-200">
+                  <img id="pix-ai-preview-img" src="" alt="Comprovante Pix" class="hidden w-12 h-14 object-cover rounded-lg border border-slate-200 shrink-0">
+                  <div id="pix-ai-preview-pdf" class="hidden w-12 h-14 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="file-text" class="w-6 h-6"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p id="pix-ai-filename" class="text-xs font-bold text-slate-800 truncate">comprovante.jpg</p>
+                    <p id="pix-ai-file-sub" class="text-[10px] font-semibold text-slate-400">Analisando...</p>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="document.getElementById('pix-receipt-input').click()"
+                      class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-black transition-all">
+                      Trocar
+                    </button>
+                    <button type="button" onclick="window.clearPixReceipt()"
+                      class="p-1.5 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg transition-all" title="Remover comprovante">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <div id="pix-ai-result"></div>
+              </div>
+            </div>
+
             <p class="text-[10px] text-slate-500 font-medium mb-3">
               Copie o código, realize o Pix no seu banco e clique abaixo para <strong>enviar o pedido com comprovante</strong>.
             </p>
@@ -1406,10 +1525,58 @@
     </div>
   </div>
 
+  <!-- =================== ASSISTENTE IA: MONTADOR DE AÇAÍ =================== -->
+  <div id="ai-assistant-modal" class="fixed inset-0 z-[190] bg-slate-950/65 backdrop-blur-sm hidden flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-slate-50 w-full max-w-lg h-[90vh] sm:h-[84vh] rounded-t-[2.25rem] sm:rounded-[2.25rem] shadow-2xl flex flex-col overflow-hidden animate-slide-up border border-white/20">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-gradient-to-r from-purple-950 via-purple-900 to-indigo-950 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5 text-fuchsia-200"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-display font-black text-base leading-tight truncate">Montador de Açaí IA</h3>
+            <p id="ai-live-status" class="text-[10px] font-bold text-emerald-300 flex items-center gap-1.5 truncate mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+              <span>Conectado ao estoque em tempo real</span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="window.resetAiChat()" title="Nova conversa"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-100 transition-all active:scale-95">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="window.closeAiAssistant()" title="Fechar"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all active:scale-95">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mensagens -->
+      <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3.5 no-scrollbar"></div>
+
+      <!-- Barra de entrada -->
+      <div class="p-3.5 bg-white border-t border-slate-200/80 shrink-0 safe-pb">
+        <form onsubmit="window.sendAiChatMessage(event)" class="flex items-center gap-2">
+          <input type="text" id="ai-chat-input" autocomplete="off" maxlength="320"
+            placeholder="Ex: 400ml mais fit até R$ 25 ou taxa do meu bairro..."
+            class="flex-1 px-4 py-3 bg-slate-100 focus:bg-white border-2 border-transparent focus:border-purple-500/40 rounded-2xl text-xs font-semibold text-slate-800 outline-none transition-all min-w-0">
+          <button type="submit" id="ai-chat-send-btn"
+            class="w-11 h-11 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white flex items-center justify-center shadow-lg shadow-purple-700/25 active:scale-95 transition-all shrink-0 disabled:opacity-50">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase Compat SDK (carrega no final para não travar a página) -->
   <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-compat.js"></script>
+  <script src="prime-ai.js"></script>
 
 
   <script>
@@ -1469,7 +1636,20 @@
         zones: [],
         deliveryAtivo: false,
         bairrosEntrega: DEFAULT_BAIRROS_ENTREGA,
-        adicionaisExtras: [] // Adicionais pagos: [{name, price, available}]
+        adicionaisExtras: [], // Adicionais pagos: [{name, price, available}]
+        iaConfig: {
+          ativa: true,
+          pixVerificacaoAtiva: true,
+          modelo: 'gemini-helium',
+          tomVoz: 'amigavel',
+          apiKey: '',
+          proxyUrl: '',
+          instrucoesExtras: '',
+          modoEconomico: true,
+          rateLimitPerMin: 5,
+          rateLimitPerDay: 30,
+          pixLimitPerHour: 6
+        }
       },
       products: [],
       cremes: [],
@@ -1477,6 +1657,7 @@
       deliveryType: "Retirada",
       selectedBairro: null,
       paymentVerified: false,
+      pixVerification: null,
       checkoutStep: 1,
       currentCopo: null,
       copoQty: 1,
@@ -1575,6 +1756,7 @@
         db.collection('produtos').onSnapshot((snap) => {
           state.products = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
           window.renderMenu();
+          if (window.updateAiLiveStatus) window.updateAiLiveStatus();
         }, (err) => console.error("Erro no snapshot de produtos:", err));
 
         // 🔄 SINCRONIZAÇÃO AUTOMÁTICA DE FOTOS HD NO BANCO DE DADOS (FIREBASE)
@@ -1612,10 +1794,12 @@
 
         db.collection('coberturas_lista').onSnapshot((snap) => {
           state.cremes = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          if (window.updateAiLiveStatus) window.updateAiLiveStatus();
         }, (err) => console.error("Erro no snapshot de cremes:", err));
 
         db.collection('coberturas_info').onSnapshot((snap) => {
           state.coberturas = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          if (window.updateAiLiveStatus) window.updateAiLiveStatus();
         }, (err) => console.error("Erro no snapshot de coberturas:", err));
 
         // ➕ ESCUTAR CONFIGURAÇÕES GLOBAIS
@@ -1642,9 +1826,14 @@
             if (data.adicionaisExtras) {
               state.config.adicionaisExtras = data.adicionaisExtras;
             }
+            if (data.iaConfig) {
+              state.config.iaConfig = { ...(state.config.iaConfig || {}), ...data.iaConfig };
+            }
 
-            // Atualiza UI de entrega/retirada
+            // Atualiza UI de entrega/retirada e IA
             if (window.updateDeliveryUI) window.updateDeliveryUI();
+            if (window.syncAiVisibility) window.syncAiVisibility();
+            if (window.updateAiLiveStatus) window.updateAiLiveStatus();
 
             // Atualiza mensagem de fidelidade (respeita chave de desativar/ocultar pontos)
             const loyaltyAnnouncement = document.getElementById('loyalty-announcement');
@@ -2467,6 +2656,9 @@
           qrContainer.appendChild(img);
         }
       }
+      window.currentPixTotalVal = totalVal;
+      if (window.syncPixVerificationTotal) window.syncPixVerificationTotal(totalVal);
+      if (window.syncAiVisibility) window.syncAiVisibility();
       window.refreshIcons();
     };
 
@@ -3602,16 +3794,57 @@
       let totalVal = subTotalVal - discountVal + (isEntrega ? taxaEntrega : 0);
       if (totalVal < 0) totalVal = 0;
 
+      // Snapshot do comprovante Pix conferido no checkout (se enviado)
+      const pixVer = (method === 'Pix' && state.pixVerification && !state.pixVerification.loading)
+        ? state.pixVerification
+        : null;
+      const pixReceiptPayload = pixVer ? {
+        status: pixVer.status || 'pendente_revisao',
+        modo: pixVer.modo || 'manual',
+        arquivoTipo: pixVer.arquivoTipo || 'imagem',
+        arquivoNome: pixVer.arquivoNome || 'comprovante',
+        imagem: pixVer.imagem || null,
+        valorEsperado: totalVal || 0,
+        recebedorEsperado: pixVer.recebedorEsperado || (state.config && state.config.pixName) || '',
+        chaveEsperada: pixVer.chaveEsperada || (state.config && state.config.pixKey) || '',
+        valorEncontrado: pixVer.valorEncontrado !== undefined ? pixVer.valorEncontrado : null,
+        recebedorEncontrado: pixVer.recebedorEncontrado || null,
+        chaveOuBanco: pixVer.chaveOuBanco || null,
+        pagadorEncontrado: pixVer.pagadorEncontrado || null,
+        dataHora: pixVer.dataHora || null,
+        idTransacao: pixVer.idTransacao || null,
+        valorConfere: Boolean(pixVer.valorConfere),
+        recebedorConfere: Boolean(pixVer.recebedorConfere),
+        confianca: pixVer.confianca || 'media',
+        resumoCliente: pixVer.resumoCliente || '',
+        resumoAdmin: pixVer.resumoAdmin || '',
+        verificadoEm: pixVer.verificadoEm || new Date().toISOString()
+      } : null;
+
       // Monta a mensagem do WhatsApp
       let paymentStatusFull = method;
-      if (method === 'Pix') paymentStatusFull = "Pix ⚡ (⚠️ OBRIGATÓRIO ENVIAR COMPROVANTE ABAIXO 📎)";
+      if (method === 'Pix') {
+        if (pixReceiptPayload && pixReceiptPayload.status === 'aprovado') {
+          paymentStatusFull = "Pix ⚡ (✅ Comprovante conferido pela IA no checkout)";
+        } else if (pixReceiptPayload) {
+          paymentStatusFull = "Pix ⚡ (📎 Comprovante anexado no checkout)";
+        } else {
+          paymentStatusFull = "Pix ⚡ (⚠️ OBRIGATÓRIO ENVIAR COMPROVANTE ABAIXO 📎)";
+        }
+      }
 
       let msg = `🥣 *NOVO PEDIDO - PRIME AÇAÍ*\n\n`;
       msg += `👤 *Cliente:* ${name}\n`;
       msg += `📱 *WhatsApp:* ${phone}\n`;
       msg += `💳 *Pagamento:* ${paymentStatusFull}\n`;
       if (method === 'Pix') {
-        msg += `📎 *AVISO:* _Pagamento via Pix. Estou enviando o comprovante nesta conversa para confirmação do pedido!_\n`;
+        if (pixReceiptPayload && pixReceiptPayload.status === 'aprovado') {
+          msg += `🤖 *Conferência IA:* _Valor e recebedor conferidos automaticamente no site!_\n`;
+        } else if (pixReceiptPayload) {
+          msg += `📎 *Comprovante:* _Anexado no checkout (enviado para o painel da loja)._\n`;
+        } else {
+          msg += `📎 *AVISO:* _Pagamento via Pix. Estou enviando o comprovante nesta conversa para confirmação do pedido!_\n`;
+        }
       }
 
       if (isEntrega) {
@@ -3684,7 +3917,7 @@
       }
 
       msg += `\n💰 *TOTAL FINAL: ${totalFinal}*`;
-      if (method === 'Pix') {
+      if (method === 'Pix' && !(pixReceiptPayload && pixReceiptPayload.status === 'aprovado')) {
         msg += `\n\n⚠️ *LEMBRETE OBRIGATÓRIO:* Por favor, anexe a foto ou print do seu comprovante Pix nesta conversa para que a loja inicie o preparo do seu pedido imediatamente! 📱⚡\n`;
       }
 
@@ -3705,6 +3938,7 @@
             cliente: name || 'Sem Nome',
             telefone: phone || '',
             pagamento: method || '',
+            comprovantePix: pixReceiptPayload,
             subtotal: subTotalVal || 0,
             total: totalVal || 0,
             cupomInfo: state.appliedCupom ? state.appliedCupom : null,
@@ -3770,9 +4004,13 @@
         await new Promise(r => setTimeout(r, 2000));
       }
 
+      // Guarda status do comprovante antes de limpar o carrinho
+      window._lastOrderPixStatus = pixReceiptPayload ? pixReceiptPayload.status : null;
+
       // Limpa o carrinho LOCALMENTE antes de sair da página
       state.cart = [];
       saveCart();
+      if (window.clearPixReceipt) window.clearPixReceipt(true);
       window.stopPixTimer();
 
       [btn, btnStep3].forEach(b => {
@@ -3880,7 +4118,17 @@
       }
       const isPix = document.getElementById('payment-method')?.value === 'Pix';
       const pixAlert = document.getElementById('modal-pix-receipt-alert');
-      if (pixAlert) pixAlert.classList.toggle('hidden', !isPix);
+      if (pixAlert) {
+        pixAlert.classList.toggle('hidden', !isPix);
+        if (isPix && window._lastOrderPixStatus === 'aprovado') {
+          pixAlert.innerHTML = `
+            <div class="w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+            <div>
+              <p class="text-[11px] font-black text-emerald-950 uppercase tracking-wide leading-tight">Comprovante Pix Conferido pela IA ✅</p>
+              <p class="text-[10px] font-bold text-emerald-800 leading-snug mt-0.5">Seu comprovante já foi conferido automaticamente e enviado ao painel da loja! Agora é só finalizar enviando o pedido no WhatsApp.</p>
+            </div>`;
+        }
+      }
       if (modal) {
         modal.classList.remove('hidden');
         window.refreshIcons();
@@ -4232,12 +4480,643 @@
       }
     };
 
-    // Observa mudanças na config para mostrar/esconder o botão do bolão
+    // Observa mudanças na config para mostrar/esconder o botão do bolão e da IA
     const _origUpdateUI = window.updateUI;
     window.updateUI = function() {
       if (_origUpdateUI) _origUpdateUI.apply(this, arguments);
       atualizarBotaoBolao();
+      if (window.syncAiVisibility) window.syncAiVisibility();
+      if (window.updateAiLiveStatus) window.updateAiLiveStatus();
     };
+
+    // ============================================================
+    //  🟣 ASSISTENTE "MONTADOR DE AÇAÍ" (IA EM TEMPO REAL)
+    //  🟢 CONFERÊNCIA AUTOMÁTICA DE PIX NO CHECKOUT
+    // ============================================================
+    const _aiState = {
+      messages: [],
+      suggestionsById: {},
+      interactionId: null,
+      isLoading: false,
+      initialized: false
+    };
+
+    function getAiDefaults() {
+      return {
+        defaultItems: DEFAULT_ITEMS,
+        defaultAccompaniments: DEFAULT_ACCOMPANIMENTS,
+        defaultBairros: DEFAULT_BAIRROS_ENTREGA,
+        isStoreOpen: window.isStoreOpen,
+        getScheduleText: window.getScheduleText,
+        isFidelidadeAtiva: isFidelidadeAtiva
+      };
+    }
+
+    function formatAiTextHtml(text) {
+      const escaped = window.escapeHTML(text || '');
+      return escaped
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-black text-slate-900">$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+
+    window.syncAiVisibility = () => {
+      const iaCfg = (state.config && state.config.iaConfig) || {};
+      const assistantOn = iaCfg.ativa !== false;
+      const pixAiOn = iaCfg.pixVerificacaoAtiva !== false;
+
+      const heroCard = document.getElementById('ai-hero-card');
+      const floatBtn = document.getElementById('btn-ai-float');
+      const pixBox = document.getElementById('pix-ai-upload-box');
+
+      if (heroCard) heroCard.classList.toggle('hidden', !assistantOn);
+      if (floatBtn) floatBtn.classList.toggle('hidden', !assistantOn);
+      if (pixBox) pixBox.classList.toggle('hidden', !pixAiOn);
+    };
+
+    window.updateAiLiveStatus = () => {
+      const statusEl = document.getElementById('ai-live-status');
+      if (!statusEl || typeof window.PrimeAI === 'undefined') return;
+      const snap = window.PrimeAI.buildStoreSnapshot(state, getAiDefaults());
+      const availCount = snap.availableProducts.length;
+      const extrasCount = snap.extrasPagos.available.length;
+      const isGemini = window.PrimeAI.hasRemoteAI(snap.iaConfig);
+      const label = `${isGemini ? 'IA Gemini' : 'IA Prime'} • ${availCount} ${availCount === 1 ? 'produto' : 'produtos'} no estoque${extrasCount > 0 ? ` • ${extrasCount} extras` : ''}`;
+      statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span><span class="truncate">${window.escapeHTML(label)}</span>`;
+    };
+
+    window.handleAiHeroSubmit = (ev) => {
+      if (ev) ev.preventDefault();
+      const input = document.getElementById('ai-hero-input');
+      const text = input ? input.value.trim() : '';
+      if (input) input.value = '';
+      window.openAiAssistant(text);
+    };
+
+    window.openAiAssistant = (initialPrompt) => {
+      const modal = document.getElementById('ai-assistant-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      if (!_aiState.initialized) {
+        _aiState.initialized = true;
+        _aiState.messages = [{
+          role: 'assistant',
+          text: `Olá! Sou o **Montador de Açaí da ${state.config.storeName || 'Prime Açaí'}**.\nMe diga o tamanho, seu estilo ou orçamento (ex: **"400ml mais fit até R$ 25"** ou **"bem caprichado com Nutella e morango"**) que eu monto usando **só o que está disponível no estoque agora**!\nTambém tiro dúvidas de horário, taxas por bairro, fidelidade e promoções.`,
+          suggestions: [],
+          quickReplies: [
+            'Quero um açaí de 400ml mais fit até R$ 25',
+            'Monta um bem caprichado com Nutella e morango',
+            'Qual o horário e taxa de entrega?',
+            'Como funciona a fidelidade e promoções?'
+          ]
+        }];
+      }
+
+      window.updateAiLiveStatus();
+      renderAiChat();
+
+      if (initialPrompt && String(initialPrompt).trim()) {
+        submitAiMessage(String(initialPrompt).trim());
+      } else {
+        setTimeout(() => {
+          const inp = document.getElementById('ai-chat-input');
+          if (inp) inp.focus();
+        }, 200);
+      }
+      window.refreshIcons();
+    };
+
+    window.closeAiAssistant = () => {
+      const modal = document.getElementById('ai-assistant-modal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    window.resetAiChat = () => {
+      _aiState.initialized = false;
+      _aiState.messages = [];
+      _aiState.suggestionsById = {};
+      _aiState.interactionId = null;
+      _aiState.isLoading = false;
+      window.openAiAssistant();
+    };
+
+    window.sendAiChatMessage = (ev) => {
+      if (ev) ev.preventDefault();
+      const inp = document.getElementById('ai-chat-input');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text || _aiState.isLoading) return;
+      inp.value = '';
+      submitAiMessage(text);
+    };
+
+    window.sendAiQuickPrompt = (text) => {
+      if (!text || _aiState.isLoading) return;
+      submitAiMessage(text);
+    };
+
+    async function submitAiMessage(text) {
+      if (typeof window.PrimeAI === 'undefined') {
+        return window.toast('Motor de IA carregando... tente novamente.', 'warning');
+      }
+      _aiState.messages.push({ role: 'user', text });
+      _aiState.isLoading = true;
+      renderAiChat();
+
+      try {
+        const res = await window.PrimeAI.askStoreAssistant({
+          message: text,
+          state,
+          defaults: getAiDefaults(),
+          previousInteractionId: _aiState.interactionId
+        });
+
+        if (res.interactionId) _aiState.interactionId = res.interactionId;
+        (res.suggestions || []).forEach(sug => {
+          _aiState.suggestionsById[sug.id] = sug;
+        });
+
+        _aiState.messages.push({
+          role: 'assistant',
+          text: res.reply || 'Prontinho! Veja o que encontrei no estoque atual:',
+          suggestions: res.suggestions || [],
+          quickReplies: res.quickReplies || [],
+          mode: res.mode || 'local',
+          limitNotice: res.limitNotice || ''
+        });
+      } catch (err) {
+        console.error('Erro Assistente IA:', err);
+        _aiState.messages.push({
+          role: 'assistant',
+          text: 'Ops, tive uma pequena instabilidade agora. Pode tentar enviar novamente?',
+          suggestions: [],
+          quickReplies: ['Quero um açaí de 400ml mais fit até R$ 25', 'Qual o horário de funcionamento?']
+        });
+      } finally {
+        _aiState.isLoading = false;
+        renderAiChat();
+      }
+    }
+
+    function renderSuggestionCardHtml(sug) {
+      const formatBRL = window.PrimeAI.formatBRL;
+      const productsList = (state.products && state.products.length > 0) ? state.products : DEFAULT_ITEMS;
+      const liveProd = productsList[sug.productIndex] || productsList.find(p => p.name === sug.productName);
+      let imgSrc = sug.image || (liveProd && liveProd.image) || '';
+      if (!imgSrc) {
+        if (sug.productName.includes('500')) imgSrc = 'acai_copo_500ml.png';
+        else if (sug.productName.includes('400')) imgSrc = 'acai_copo_400ml.png';
+        else if (sug.productName.includes('300') && !sug.productName.toLowerCase().includes('fit')) imgSrc = 'acai_copo_300ml.png';
+        else if (sug.productName.toLowerCase().includes('fit')) imgSrc = 'acai_bowl_fit.png';
+        else if (sug.category === 'doces') imgSrc = 'doces_brownie.png';
+      }
+
+      const thumbHtml = imgSrc
+        ? `<img src="${window.escapeHTML(imgSrc)}" alt="${window.escapeHTML(sug.productName)}" class="w-14 h-14 rounded-2xl object-cover shrink-0 border border-purple-100 shadow-sm">`
+        : `<div class="w-14 h-14 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><i data-lucide="cup-soda" class="w-7 h-7"></i></div>`;
+
+      const renderGroup = (label, items, chipClass) => {
+        if (!items || items.length === 0) return '';
+        return `
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 mr-0.5">${label}:</span>
+            ${items.map(it => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${chipClass}">${window.escapeHTML(it)}</span>`).join('')}
+          </div>`;
+      };
+
+      const toppingsHtml = [
+        renderGroup('Frutas', sug.frutas, 'bg-rose-50 text-rose-700 border border-rose-200/70'),
+        renderGroup('Compl.', sug.adicionais, 'bg-amber-50 text-amber-800 border border-amber-200/70'),
+        renderGroup('Cremes', sug.cremes, 'bg-purple-50 text-purple-800 border border-purple-200/70'),
+        renderGroup('Caldas', sug.coberturas, 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'),
+        renderGroup('Doces', sug.doces, 'bg-pink-50 text-pink-700 border border-pink-200/70')
+      ].filter(Boolean).join('');
+
+      // Todos os adicionais pagos exibidos para toggle interativo (selecionados + upsell)
+      const allCardExtras = [];
+      const seenEx = new Set();
+      (sug.extrasPagos || []).forEach(e => {
+        if (!seenEx.has(e.name)) { seenEx.add(e.name); allCardExtras.push({ ...e, selected: true }); }
+      });
+      (sug.upsellExtras || []).forEach(e => {
+        if (!seenEx.has(e.name)) { seenEx.add(e.name); allCardExtras.push({ ...e, selected: false }); }
+      });
+
+      const extrasUpsellHtml = allCardExtras.length > 0 ? `
+        <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
+          <p class="text-[9px] font-black uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3 h-3"></i> Turbinar com Adicionais (+$) — toque para incluir:
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            ${allCardExtras.map(ex => `
+              <button type="button" onclick="window.toggleAiSuggestionExtra('${sug.id}', '${window.escapeHTML(ex.name).replace(/'/g, '&#39;')}')"
+                class="px-2.5 py-1 rounded-xl text-[10px] font-black border transition-all active:scale-95 flex items-center gap-1 ${ex.selected
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                  : 'bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}">
+                <span>${ex.selected ? '✓' : '+'} ${window.escapeHTML(ex.name)}</span>
+                <span class="${ex.selected ? 'text-emerald-100' : 'text-emerald-600'}">+${formatBRL(ex.price)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>` : '';
+
+      const lowStockPill = (sug.remainingStock !== null && sug.remainingStock !== undefined && sug.remainingStock <= 3)
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[9px] font-black uppercase">Últimas ${sug.remainingStock} un</span>`
+        : '';
+
+      const missingHtml = sug.missingNote
+        ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200/80 text-[10px] font-bold text-amber-800 leading-snug">${window.escapeHTML(sug.missingNote)}</div>`
+        : '';
+
+      const addedBtnHtml = sug._added
+        ? `<button type="button" onclick="window.closeAiAssistant(); window.toggleCart(true);"
+            class="flex-1 py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Adicionado! Ver Sacola</span>
+          </button>`
+        : `<button type="button" onclick="window.addAiSuggestionToCart('${sug.id}')"
+            class="flex-1 py-3 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs shadow-md shadow-purple-700/25 flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span>Colocar no Carrinho • ${formatBRL(sug.totalPrice)}</span>
+          </button>`;
+
+      return `
+        <div class="bg-white rounded-2xl border-2 border-purple-200/80 shadow-md p-3.5 space-y-3 mt-2">
+          <div class="flex items-start gap-3">
+            ${thumbHtml}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                ${sug.badge ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider">${window.escapeHTML(sug.badge)}</span>` : ''}
+                ${lowStockPill}
+              </div>
+              <h4 class="font-display font-black text-sm text-slate-900 leading-tight">${window.escapeHTML(sug.productName)}</h4>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span class="font-display font-black text-base text-purple-700">${formatBRL(sug.totalPrice)}</span>
+                ${sug.extrasPrice > 0 ? `<span class="text-[10px] font-bold text-slate-400">(${formatBRL(sug.basePrice)} + extras)</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          ${sug.reason ? `<p class="text-[11px] font-medium text-slate-500 leading-snug">${window.escapeHTML(sug.reason)}</p>` : ''}
+          ${missingHtml}
+          ${toppingsHtml ? `<div class="space-y-1.5 pt-1">${toppingsHtml}</div>` : ''}
+          ${extrasUpsellHtml}
+
+          <div class="flex items-center gap-2 pt-1">
+            ${addedBtnHtml}
+            <button type="button" onclick="window.customizeAiSuggestion('${sug.id}')" title="Personalizar no montador completo"
+              class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] active:scale-95 transition-all shrink-0">
+              Ajustar
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderAiChat() {
+      const container = document.getElementById('ai-chat-messages');
+      if (!container) return;
+
+      const sendBtn = document.getElementById('ai-chat-send-btn');
+      if (sendBtn) sendBtn.disabled = _aiState.isLoading;
+
+      let html = _aiState.messages.map((m, idx) => {
+        const isLast = idx === _aiState.messages.length - 1;
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[84%] px-4 py-2.5 rounded-2xl rounded-br-md bg-purple-700 text-white text-xs font-semibold leading-relaxed shadow-sm">
+                ${window.escapeHTML(m.text)}
+              </div>
+            </div>`;
+        }
+
+        const cardsHtml = (m.suggestions || []).map(sug => renderSuggestionCardHtml(sug)).join('');
+        const chipsHtml = (isLast && !_aiState.isLoading && m.quickReplies && m.quickReplies.length > 0) ? `
+          <div class="flex flex-wrap gap-1.5 pt-2">
+            ${m.quickReplies.map(qr => `
+              <button type="button" onclick="window.sendAiQuickPrompt('${window.escapeHTML(qr).replace(/'/g, '&#39;')}')"
+                class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200/80 text-[10px] font-bold text-purple-900 transition-all active:scale-95 text-left">
+                ${window.escapeHTML(qr)}
+              </button>
+            `).join('')}
+          </div>` : '';
+
+        const limitBadgeHtml = m.limitNotice
+          ? `<div class="mt-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 flex items-center gap-1.5"><i data-lucide="shield" class="w-3 h-3 shrink-0 text-amber-600"></i><span>${window.escapeHTML(m.limitNotice)}</span></div>`
+          : '';
+
+        return `
+          <div class="flex items-start gap-2">
+            <div class="w-7 h-7 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="flex-1 min-w-0 max-w-[92%]">
+              <div class="px-4 py-3 rounded-2xl rounded-tl-md bg-white border border-slate-200/80 text-xs font-medium text-slate-700 leading-relaxed shadow-xs">
+                ${formatAiTextHtml(m.text)}
+              </div>
+              ${limitBadgeHtml}
+              ${cardsHtml}
+              ${chipsHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (_aiState.isLoading) {
+        html += `
+          <div class="flex items-start gap-2">
+            <div class="w-7 h-7 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 animate-spin"></i>
+            </div>
+            <div class="px-4 py-3 rounded-2xl rounded-tl-md bg-white border border-slate-200/80 text-xs font-bold text-purple-700 flex items-center gap-2 shadow-xs">
+              <span class="w-2 h-2 rounded-full bg-purple-500 animate-ping"></span>
+              <span>Consultando estoque e montando sua sugestão...</span>
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = html;
+      container.scrollTop = container.scrollHeight;
+      window.refreshIcons();
+    }
+
+    window.toggleAiSuggestionExtra = (sugId, extraName) => {
+      const sug = _aiState.suggestionsById[sugId];
+      if (!sug) return;
+      const idx = (sug.extrasPagos || []).findIndex(e => e.name === extraName);
+      if (idx > -1) {
+        const [removed] = sug.extrasPagos.splice(idx, 1);
+        if (!sug.upsellExtras.some(u => u.name === removed.name)) {
+          sug.upsellExtras.unshift(removed);
+        }
+      } else {
+        const extraAvail = (state.config.adicionaisExtras || []).find(e => e.name === extraName && e.available !== false);
+        const upIdx = (sug.upsellExtras || []).findIndex(u => u.name === extraName);
+        const obj = extraAvail
+          ? { name: extraAvail.name, price: parseFloat(extraAvail.price) || 0 }
+          : (upIdx > -1 ? sug.upsellExtras[upIdx] : null);
+        if (obj) {
+          sug.extrasPagos.push(obj);
+          if (upIdx > -1) sug.upsellExtras.splice(upIdx, 1);
+        }
+      }
+      sug.extrasPrice = sug.extrasPagos.reduce((acc, e) => acc + (parseFloat(e.price) || 0), 0);
+      sug.totalPrice = (parseFloat(sug.basePrice) || 0) + sug.extrasPrice;
+      sug.obs = window.PrimeAI.buildObsText(sug);
+      sug._added = false;
+      renderAiChat();
+    };
+
+    window.addAiSuggestionToCart = (sugId) => {
+      const sug = _aiState.suggestionsById[sugId];
+      if (!sug) return;
+
+      // Revalida estoque em tempo real no exato momento do clique
+      const snap = window.PrimeAI.buildStoreSnapshot(state, getAiDefaults());
+      const liveProduct = snap.availableProducts.find(p => p.name === sug.productName);
+      if (!liveProduct) {
+        return window.toast('Poxa! Esse item acabou de esgotar no estoque.', 'error');
+      }
+
+      const validExtras = (sug.extrasPagos || []).filter(ex =>
+        snap.extrasPagos.available.some(a => a.name === ex.name)
+      );
+      const basePrice = parseFloat(liveProduct.price) || 0;
+      const extrasPrice = validExtras.reduce((acc, e) => acc + (parseFloat(e.price) || 0), 0);
+      const finalPrice = basePrice + extrasPrice;
+      const obsText = window.PrimeAI.buildObsText({ ...sug, extrasPagos: validExtras });
+
+      state.cart.push({
+        id: Date.now() + Math.random(),
+        name: liveProduct.name,
+        price: finalPrice,
+        basePrice,
+        extrasPrice,
+        extrasPagos: validExtras,
+        obs: obsText,
+        qty: 1,
+        viaIA: true
+      });
+
+      saveCart();
+      window.renderCart();
+      sug._added = true;
+      window.updateAiLiveStatus();
+      renderAiChat();
+      window.toast(`${liveProduct.name} adicionado à sacola! 🟣`);
+    };
+
+    window.customizeAiSuggestion = (sugId) => {
+      const sug = _aiState.suggestionsById[sugId];
+      if (!sug) return;
+      const productsList = (state.products && state.products.length > 0) ? state.products : DEFAULT_ITEMS;
+      const idx = productsList.findIndex(p => p.name === sug.productName);
+      if (idx < 0) return window.toast('Produto não encontrado no cardápio atual.', 'error');
+
+      window.closeAiAssistant();
+      window.openCopoModal(idx);
+
+      // Pré-marca automaticamente os acompanhamentos e adicionais escolhidos pela IA
+      setTimeout(() => {
+        const selectedByType = {
+          fruta: new Set(sug.frutas || []),
+          adicional: new Set(sug.adicionais || []),
+          cobertura: new Set(sug.cremes || []),
+          cobertura_real: new Set(sug.coberturas || []),
+          doce: new Set(sug.doces || [])
+        };
+        document.querySelectorAll('.option-checkbox').forEach(cb => {
+          const setForType = selectedByType[cb.dataset.type];
+          if (setForType && setForType.has(cb.value) && !cb.disabled) {
+            cb.checked = true;
+            window.checkCopoLimits(cb);
+          }
+        });
+
+        const selectedExtras = new Set((sug.extrasPagos || []).map(e => e.name));
+        document.querySelectorAll('.extra-pago-checkbox').forEach(cb => {
+          if (selectedExtras.has(cb.value)) {
+            cb.checked = true;
+            cb.dispatchEvent(new Event('change'));
+          }
+        });
+        window.onExtraPagoChange();
+      }, 60);
+    };
+
+    // ---------------- 🟢 CONFERÊNCIA AUTOMÁTICA DE PIX NO CHECKOUT ----------------
+
+    window.handlePixReceiptUpload = async (input) => {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      if (typeof window.PrimeAI === 'undefined') {
+        return window.toast('Aguarde o carregamento da IA.', 'warning');
+      }
+
+      const emptyEl = document.getElementById('pix-ai-empty-state');
+      const previewWrap = document.getElementById('pix-ai-preview-wrap');
+      const previewImg = document.getElementById('pix-ai-preview-img');
+      const previewPdf = document.getElementById('pix-ai-preview-pdf');
+      const fileNameEl = document.getElementById('pix-ai-filename');
+      const fileSubEl = document.getElementById('pix-ai-file-sub');
+      const resultEl = document.getElementById('pix-ai-result');
+
+      try {
+        const prepared = await window.PrimeAI.compressImageForPix(file);
+
+        if (emptyEl) emptyEl.classList.add('hidden');
+        if (previewWrap) previewWrap.classList.remove('hidden');
+        if (fileNameEl) fileNameEl.innerText = prepared.fileName;
+        if (fileSubEl) fileSubEl.innerText = 'Conferindo valor e recebedor com IA...';
+
+        if (prepared.isPdf) {
+          if (previewImg) previewImg.classList.add('hidden');
+          if (previewPdf) previewPdf.classList.remove('hidden');
+        } else {
+          if (previewPdf) previewPdf.classList.add('hidden');
+          if (previewImg) {
+            previewImg.src = prepared.previewDataUrl;
+            previewImg.classList.remove('hidden');
+          }
+        }
+
+        state.pixVerification = { loading: true };
+        if (resultEl) {
+          resultEl.innerHTML = `
+            <div class="p-3 rounded-xl bg-white border border-emerald-200 flex items-center gap-2.5 text-xs font-bold text-emerald-800">
+              <div class="w-4 h-4 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin shrink-0"></div>
+              <span>IA conferindo valor e recebedor no comprovante...</span>
+            </div>`;
+        }
+        window.refreshIcons();
+
+        const expectedAmount = typeof window.currentPixTotalVal === 'number'
+          ? window.currentPixTotalVal
+          : state.cart.reduce((acc, i) => acc + ((parseFloat(i.price) || 0) * i.qty), 0);
+        const expectedReceiver = (state.config && state.config.pixName) || 'Paulo Cunha da Silva';
+        const expectedKey = (state.config && state.config.pixKey) || '89988171689';
+
+        const verification = await window.PrimeAI.verifyPixReceipt({
+          preparedMedia: prepared,
+          expectedAmount,
+          expectedReceiver,
+          expectedKey,
+          iaConfig: (state.config && state.config.iaConfig) || {}
+        });
+
+        state.pixVerification = verification;
+        renderPixVerificationUI(verification);
+
+        if (verification.status === 'aprovado') {
+          window.toast('Comprovante Pix conferido automaticamente! ✅');
+        } else if (verification.status === 'divergente') {
+          window.toast('Atenção: diferença detectada no comprovante Pix.', 'warning');
+        } else {
+          window.toast('Comprovante anexado ao pedido!');
+        }
+      } catch (err) {
+        console.error('Erro ao ler comprovante Pix:', err);
+        window.clearPixReceipt(true);
+        window.toast(err.message || 'Erro ao processar o comprovante.', 'error');
+      } finally {
+        if (input) input.value = '';
+      }
+    };
+
+    window.syncPixVerificationTotal = (newTotal) => {
+      const v = state.pixVerification;
+      if (!v || v.loading) return;
+      const roundedNew = Math.round((parseFloat(newTotal) || 0) * 100) / 100;
+      if (Math.abs((v.valorEsperado || 0) - roundedNew) > 0.05) {
+        v.valorEsperado = roundedNew;
+        if (v.valorEncontrado !== null && v.valorEncontrado !== undefined) {
+          v.valorConfere = Math.abs(v.valorEncontrado - roundedNew) <= 0.05;
+          if (!v.valorConfere) {
+            v.status = 'divergente';
+            v.resumoCliente = `O total do carrinho mudou para ${window.PrimeAI.formatBRL(roundedNew)}, diferente do valor do comprovante (${window.PrimeAI.formatBRL(v.valorEncontrado)}).`;
+            v.resumoAdmin = `Divergência após alteração de carrinho: esperado ${window.PrimeAI.formatBRL(roundedNew)} vs comprovante ${window.PrimeAI.formatBRL(v.valorEncontrado)}.`;
+          } else if (v.recebedorConfere && v.ehComprovantePix) {
+            v.status = 'aprovado';
+          }
+          renderPixVerificationUI(v);
+        }
+      }
+    };
+
+    function renderPixVerificationUI(v) {
+      const resultEl = document.getElementById('pix-ai-result');
+      const fileSubEl = document.getElementById('pix-ai-file-sub');
+      if (!resultEl || !v) return;
+
+      const formatBRL = window.PrimeAI.formatBRL;
+
+      if (v.status === 'aprovado') {
+        if (fileSubEl) fileSubEl.innerText = 'Conferido pela IA • Valor e recebedor OK';
+        resultEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-600 text-white space-y-1.5 shadow-sm">
+            <div class="flex items-center gap-1.5 font-black text-xs">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+              <span>Pix Conferido Automaticamente!</span>
+            </div>
+            <p class="text-[10px] text-emerald-50 font-semibold leading-snug">${window.escapeHTML(v.resumoCliente)}</p>
+            <div class="flex flex-wrap gap-1.5 pt-1 text-[9px] font-black">
+              <span class="px-2 py-0.5 rounded-md bg-white/20">Valor: ${formatBRL(v.valorEncontrado)} ✓</span>
+              ${v.recebedorEncontrado ? `<span class="px-2 py-0.5 rounded-md bg-white/20">Recebedor: ${window.escapeHTML(v.recebedorEncontrado)} ✓</span>` : ''}
+            </div>
+          </div>`;
+      } else if (v.status === 'divergente' || v.status === 'revisar') {
+        if (fileSubEl) fileSubEl.innerText = 'Divergência detectada — confira os dados';
+        resultEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-1.5">
+            <div class="flex items-center gap-1.5 font-black text-xs text-amber-800">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-600"></i>
+              <span>Atenção: Diferença na Conferência</span>
+            </div>
+            <p class="text-[10px] font-bold text-amber-900 leading-snug">${window.escapeHTML(v.resumoCliente)}</p>
+            <div class="flex flex-wrap gap-1.5 pt-1 text-[9px] font-black">
+              <span class="px-2 py-0.5 rounded-md ${v.valorConfere ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                Valor: ${v.valorEncontrado !== null ? formatBRL(v.valorEncontrado) : 'Não lido'} ${v.valorConfere ? '✓' : '✕'}
+              </span>
+              <span class="px-2 py-0.5 rounded-md ${v.recebedorConfere ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                Recebedor: ${window.escapeHTML(v.recebedorEncontrado || 'Não lido')} ${v.recebedorConfere ? '✓' : '✕'}
+              </span>
+            </div>
+          </div>`;
+      } else {
+        if (fileSubEl) fileSubEl.innerText = 'Anexado para conferência no painel';
+        resultEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 space-y-1">
+            <div class="flex items-center gap-1.5 font-black text-xs text-blue-800">
+              <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-blue-600"></i>
+              <span>Comprovante Anexado ao Pedido</span>
+            </div>
+            <p class="text-[10px] font-semibold text-blue-800/90 leading-snug">${window.escapeHTML(v.resumoCliente)}</p>
+          </div>`;
+      }
+      window.refreshIcons();
+    }
+
+    window.clearPixReceipt = (silent = false) => {
+      state.pixVerification = null;
+      const emptyEl = document.getElementById('pix-ai-empty-state');
+      const previewWrap = document.getElementById('pix-ai-preview-wrap');
+      const previewImg = document.getElementById('pix-ai-preview-img');
+      const previewPdf = document.getElementById('pix-ai-preview-pdf');
+      const resultEl = document.getElementById('pix-ai-result');
+      const input = document.getElementById('pix-receipt-input');
+
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (previewWrap) previewWrap.classList.add('hidden');
+      if (previewImg) { previewImg.src = ''; previewImg.classList.add('hidden'); }
+      if (previewPdf) previewPdf.classList.add('hidden');
+      if (resultEl) resultEl.innerHTML = '';
+      if (input) input.value = '';
+      if (!silent) window.toast('Comprovante removido.');
+    };
+
+    // Inicializa visibilidade da IA na carga inicial
+    window.syncAiVisibility();
+    window.updateAiLiveStatus();
 
     // Verificação periódica automática de horário a cada 30 segundos
     setInterval(() => {

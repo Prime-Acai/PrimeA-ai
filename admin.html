@@ -212,6 +212,7 @@ function handleLogin() {
 
 function handleLogout() {
     sessionStorage.removeItem(_SESSION_KEY);
+    if (typeof window._lockIaVault === 'function') window._lockIaVault(true);
     document.getElementById('login-overlay').classList.remove('hidden');
     document.getElementById('main-content').classList.add('hidden');
     document.getElementById('sidebar').classList.add('hidden');
@@ -346,6 +347,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-500 font-bold transition-all hover:bg-slate-50 text-sm">
                     <i data-lucide="trophy" class="w-5 h-5 shrink-0"></i> Bolão de Palpites
                 </button>
+                <button onclick="showTab('ia')" id="nav-ia"
+                    class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-500 font-bold transition-all hover:bg-slate-50 text-sm">
+                    <i data-lucide="sparkles" class="w-5 h-5 shrink-0 text-purple-600"></i> <span class="text-purple-700">IA &amp; Pix Auto</span>
+                </button>
             </nav>
         </div>
 
@@ -419,6 +424,10 @@ document.addEventListener('DOMContentLoaded', function() {
         <button onclick="showTab('bolao')" id="m-nav-bolao" class="mobile-nav-item">
             <i data-lucide="trophy"></i>
             <span>Bolão</span>
+        </button>
+        <button onclick="showTab('ia')" id="m-nav-ia" class="mobile-nav-item">
+            <i data-lucide="sparkles"></i>
+            <span>IA &amp; Pix</span>
         </button>
     </nav>
 
@@ -543,9 +552,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             <input type="text" id="filter-name" oninput="renderPedidos()" placeholder="Buscar por cliente..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs transition-all">
                         </div>
                         <input type="date" id="filter-date" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs">
-                        <select id="filter-payment" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs min-w-[150px]">
+                        <select id="filter-payment" onchange="renderPedidos()" class="p-3 bg-slate-50 border-2 border-transparent focus:border-brand-500 rounded-xl outline-none font-bold text-xs min-w-[170px]">
                             <option value="">Todos Pagamentos</option>
-                            <option value="Pix">Pix</option>
+                            <option value="Pix">Pix (Todos)</option>
+                            <option value="pix_ok">Pix Conferido IA ✅</option>
+                            <option value="pix_divergente">Pix Divergente ⚠️</option>
                             <option value="Cartão">Cartão</option>
                             <option value="Dinheiro">Dinheiro</option>
                         </select>
@@ -1240,6 +1251,326 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </section>
 
+        <!-- INTELIGÊNCIA ARTIFICIAL & CONFERÊNCIA PIX TAB -->
+        <section id="tab-ia" class="tab-content space-y-8 animate-fade-in">
+            <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="font-display font-black text-4xl text-slate-900 tracking-tight flex items-center gap-3">
+                        <span class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 inline-flex items-center justify-center"><i data-lucide="sparkles" class="w-6 h-6"></i></span>
+                        IA &amp; Conferência Pix
+                    </h2>
+                    <p class="text-slate-400 font-medium mt-1">Assistente Montador de Açaí no cardápio, conferência automática de Pix e consultor do painel</p>
+                </div>
+                <div id="ia-engine-status-pill"
+                    class="px-5 py-3 rounded-full border-2 border-purple-200 bg-purple-50 text-purple-700 font-black text-[11px] uppercase tracking-widest flex items-center gap-2.5 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse"></span>
+                    <span>Verificando motor IA...</span>
+                </div>
+            </header>
+
+            <!-- Cards de Resumo IA & Pix -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
+                    <div class="w-11 h-11 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mb-4">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Pix Conferidos (OK)</p>
+                    <p id="ia-stat-pix-ok" class="text-3xl font-display font-black text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
+                    <div class="w-11 h-11 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-4">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Pix Divergentes / Revisar</p>
+                    <p id="ia-stat-pix-warn" class="text-3xl font-display font-black text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
+                    <div class="w-11 h-11 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center mb-4">
+                        <i data-lucide="trending-up" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Ticket Médio Atual</p>
+                    <p id="ia-stat-ticket" class="text-3xl font-display font-black text-slate-900 mt-1">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- COLUNA 1: CONFIGURAÇÃO DA IA -->
+                <div class="space-y-6">
+                    <!-- BLOCO A: PREFERÊNCIAS DA LOJA (ACESSO DO PAINEL) -->
+                    <div class="bg-white p-6 lg:p-8 rounded-[2.5rem] border border-slate-100 shadow-xl space-y-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="sliders" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-black text-xl text-slate-900">Preferências da IA na Loja</h3>
+                                <p class="text-xs text-slate-400 font-medium">Conectada em tempo real aos seus produtos, extras e estoque</p>
+                            </div>
+                        </div>
+
+                        <!-- Toggles principais -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-4 bg-purple-50/70 border border-purple-100 rounded-2xl">
+                                <div class="pr-3">
+                                    <h4 class="font-black text-sm text-purple-950">🟣 Assistente "Montador de Açaí" no Site</h4>
+                                    <p class="text-[11px] text-purple-800/80 font-medium mt-0.5">Sugere combinações só com itens em estoque, oferece adicionais pagos e coloca no carrinho em 1 clique.</p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="ia-conf-ativa" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                                </label>
+                            </div>
+
+                            <div class="flex items-center justify-between p-4 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
+                                <div class="pr-3">
+                                    <h4 class="font-black text-sm text-emerald-950">🟢 Conferência Automática de Pix no Checkout</h4>
+                                    <p class="text-[11px] text-emerald-800/80 font-medium mt-0.5">Cliente envia o print/PDF do comprovante no checkout e a IA confere valor e recebedor automaticamente.</p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="ia-conf-pix" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5 ml-1">Tom de Voz do Assistente</label>
+                                <select id="ia-conf-tom" class="w-full p-3.5 bg-slate-50 border-2 border-transparent focus:border-purple-500 rounded-2xl outline-none font-bold text-xs text-slate-700">
+                                    <option value="amigavel">Amigável e Prestativo</option>
+                                    <option value="descontraido">Descontraído e Jovem</option>
+                                    <option value="direto">Direto ao Ponto</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5 ml-1">Instruções Extras da Loja (Upsell &amp; Regras)</label>
+                                <textarea id="ia-conf-instrucoes" rows="3"
+                                    placeholder="Ex: Sempre recomende nosso creme de Ninho e sugira turbinar com adicionais pagos. Informe que retiradas acima de 30 min são canceladas."
+                                    class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-purple-500 rounded-2xl outline-none font-semibold text-xs resize-none"></textarea>
+                            </div>
+
+                            <button type="button" onclick="saveIaStorePrefs()"
+                                class="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-xl active:scale-95 transition-all">
+                                Salvar Preferências da Loja
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BLOCO B: COFRE TRANCADO DE CREDENCIAIS DA IA (SOMENTE RESPONSÁVEL TÉCNICO) -->
+                    <div class="bg-slate-950 text-white p-6 lg:p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl space-y-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                                    <i data-lucide="lock" id="ia-vault-header-icon" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-display font-black text-lg text-white leading-tight">Credenciais da IA</h3>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">Acesso restrito — trancado por Senha Master</p>
+                                </div>
+                            </div>
+                            <span id="ia-vault-cred-badge" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[9px] font-black uppercase tracking-wider text-slate-300 shrink-0">
+                                Protegido
+                            </span>
+                        </div>
+
+                        <!-- ESTADO TRANCADO (PADRÃO — NENHUMA CHAVE CARREGADA NO DOM) -->
+                        <div id="ia-vault-locked" class="space-y-4">
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300 font-medium leading-relaxed">
+                                🔒 As chaves de API, modelo e URL de proxy ficam <strong>ocultas e protegidas</strong>. Somente quem possui a <strong>Senha Master</strong> consegue visualizar ou alterar estas credenciais.
+                            </div>
+
+                            <form onsubmit="unlockIaVault(event)" class="space-y-3">
+                                <div>
+                                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5 ml-1">Senha Master do Responsável</label>
+                                    <input type="password" id="ia-vault-pass-input" autocomplete="off" placeholder="Digite a Senha Master para destrancar..."
+                                        class="w-full p-4 bg-slate-900 border-2 border-slate-800 focus:border-amber-400 rounded-2xl outline-none font-bold text-xs text-white placeholder:text-slate-500 tracking-wider">
+                                </div>
+                                <div id="ia-vault-error" class="hidden text-xs font-bold text-red-300 bg-red-500/15 border border-red-500/30 rounded-xl p-3"></div>
+                                <button type="submit" id="btn-unlock-ia-vault"
+                                    class="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/15 active:scale-95 transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                                    <span>Destrancar Credenciais</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- ESTADO DESTRANCADO (APENAS APÓS VALIDAR SENHA MASTER) -->
+                        <div id="ia-vault-unlocked" class="hidden space-y-4">
+                            <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30">
+                                <span class="text-[11px] font-black text-emerald-300 flex items-center gap-1.5">
+                                    <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Cofre destrancado (auto-tranca ao sair da aba)
+                                </span>
+                                <button type="button" onclick="lockIaVault()"
+                                    class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all shrink-0">
+                                    🔒 Trancar
+                                </button>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5 ml-1">
+                                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Chave da API Google Gemini</label>
+                                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[10px] font-black text-amber-300 hover:underline">AI Studio ↗</a>
+                                </div>
+                                <div class="relative">
+                                    <input type="password" id="ia-conf-apikey" autocomplete="off" placeholder="AIzaSy... (ou deixe vazio se usar Proxy)"
+                                        class="w-full p-4 pr-12 bg-slate-900 border-2 border-slate-800 focus:border-amber-400 rounded-2xl outline-none font-mono text-xs font-bold text-white placeholder:text-slate-500">
+                                    <button type="button" onclick="toggleIaKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white" title="Mostrar/Ocultar chave">
+                                        <i data-lucide="eye" id="ia-key-eye-icon" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5 ml-1">Modelo Gemini</label>
+                                <select id="ia-conf-modelo" class="w-full p-3.5 bg-slate-900 border-2 border-slate-800 focus:border-amber-400 rounded-2xl outline-none font-bold text-xs text-white">
+                                    <option value="gemini-helium">gemini-helium (Padrão • Rápido)</option>
+                                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-econômico)</option>
+                                    <option value="gemini-4-neon">gemini-4-neon (Máxima inteligência)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5 ml-1">URL de Proxy / Cloudflare Worker (Máxima Segurança)</label>
+                                <input type="url" id="ia-conf-proxy" autocomplete="off" placeholder="https://prime-acai-ia.seu-user.workers.dev"
+                                    class="w-full p-3.5 bg-slate-900 border-2 border-slate-800 focus:border-amber-400 rounded-2xl outline-none font-mono text-xs font-semibold text-white placeholder:text-slate-500">
+                                <p class="text-[10px] text-slate-400 font-medium mt-1.5 ml-1 leading-snug">
+                                    💡 <strong>Blindagem total:</strong> use o arquivo <code class="text-amber-300">cloudflare-worker-proxy.js</code> para guardar sua chave no servidor e deixar o campo da chave acima vazio!
+                                </p>
+                            </div>
+
+                            <!-- 💸 MODO ECONÔMICO DE TOKENS + ANTI-ABUSO (RATE LIMIT) -->
+                            <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3.5">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                                            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i> Modo Econômico de Tokens (0ms FAQ)
+                                        </p>
+                                        <p class="text-[10px] text-slate-400 font-medium mt-0.5 leading-snug">
+                                            Responde dúvidas simples (horário, taxas por bairro, fidelidade, promoções, saudações) localmente sem gastar nenhum token da sua chave Gemini.
+                                        </p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="ia-conf-modo-economico" class="sr-only peer" checked>
+                                        <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                    </label>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-800">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Proteção Anti-Abuso (Limites por Cliente)</p>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <div>
+                                            <label class="text-[9px] font-bold text-slate-400 block mb-1">Chat / min</label>
+                                            <input type="number" id="ia-conf-rate-min" min="1" max="60" value="5"
+                                                class="w-full p-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl outline-none text-center font-black text-xs text-white">
+                                        </div>
+                                        <div>
+                                            <label class="text-[9px] font-bold text-slate-400 block mb-1">Chat / dia</label>
+                                            <input type="number" id="ia-conf-rate-day" min="5" max="500" value="30"
+                                                class="w-full p-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl outline-none text-center font-black text-xs text-white">
+                                        </div>
+                                        <div>
+                                            <label class="text-[9px] font-bold text-slate-400 block mb-1">Pix IA / hora</label>
+                                            <input type="number" id="ia-conf-pix-hour" min="1" max="50" value="6"
+                                                class="w-full p-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl outline-none text-center font-black text-xs text-white">
+                                        </div>
+                                    </div>
+                                    <p class="text-[9px] text-slate-500 font-medium mt-1.5 leading-snug">
+                                        Ao atingir o limite, o cliente continua sendo atendido pelo motor local (0 tokens) e o Pix é anexado para conferência manual.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div id="ia-test-result" class="hidden text-xs font-bold p-3.5 rounded-2xl border"></div>
+
+                            <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                                <button type="button" onclick="testIaConnection()" id="btn-test-ia"
+                                    class="sm:w-auto px-5 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-2xl font-black text-xs uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="wifi" class="w-4 h-4"></i> Testar IA
+                                </button>
+                                <button type="button" onclick="saveIaCredentials()"
+                                    class="flex-1 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all">
+                                    Salvar Credenciais
+                                </button>
+                            </div>
+
+                            <!-- Alterar Senha Master -->
+                            <div class="pt-4 border-t border-slate-800">
+                                <button type="button" onclick="document.getElementById('ia-master-change-box').classList.toggle('hidden')"
+                                    class="text-[11px] font-black text-slate-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Alterar Senha Master do Cofre
+                                </button>
+                                <div id="ia-master-change-box" class="hidden mt-3 p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                                    <input type="password" id="ia-new-master-pass" autocomplete="off" placeholder="Nova Senha Master (mín. 6 caracteres)"
+                                        class="w-full p-3 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl outline-none text-xs font-bold text-white">
+                                    <input type="password" id="ia-new-master-pass-confirm" autocomplete="off" placeholder="Confirme a Nova Senha Master"
+                                        class="w-full p-3 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl outline-none text-xs font-bold text-white">
+                                    <button type="button" onclick="changeIaMasterPassword()"
+                                        class="w-full py-2.5 bg-white/10 hover:bg-white/20 text-amber-300 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all">
+                                        Atualizar Senha Master
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUNA 2: CONSULTOR IA DO PAINEL (ADMIN COPILOT) -->
+                <div class="bg-white p-6 lg:p-8 rounded-[2.5rem] border border-slate-100 shadow-xl flex flex-col space-y-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="bot" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-black text-xl text-slate-900">Consultor IA do Painel</h3>
+                            <p class="text-xs text-slate-400 font-medium">Análises em tempo real das suas vendas, estoque e Pix</p>
+                        </div>
+                    </div>
+
+                    <!-- Atalhos rápidos -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="askAdminAi('Faça um resumo executivo das vendas, ticket médio e status dos Pix')"
+                            class="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-200 text-left transition-all active:scale-95">
+                            <p class="text-xs font-black text-slate-800">📊 Resumo &amp; Ticket</p>
+                            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Vendas, hoje e Pix</p>
+                        </button>
+                        <button type="button" onclick="askAdminAi('Quais produtos estão esgotados ou com estoque baixo para repor?')"
+                            class="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-200 text-left transition-all active:scale-95">
+                            <p class="text-xs font-black text-slate-800">📦 Alerta de Estoque</p>
+                            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Itens baixos e pausados</p>
+                        </button>
+                        <button type="button" onclick="askAdminAi('Me dê ideias práticas para aumentar o ticket médio e vender mais adicionais pagos')"
+                            class="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-200 text-left transition-all active:scale-95">
+                            <p class="text-xs font-black text-slate-800">🚀 Aumentar Ticket</p>
+                            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Upsell e promoções</p>
+                        </button>
+                        <button type="button" onclick="askAdminAi('Escreva uma mensagem chamativa para postar no Status do WhatsApp divulgando a loja hoje')"
+                            class="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-200 text-left transition-all active:scale-95">
+                            <p class="text-xs font-black text-slate-800">💬 Texto WhatsApp</p>
+                            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Pronto para divulgar</p>
+                        </button>
+                    </div>
+
+                    <!-- Área de conversa do Consultor -->
+                    <div id="admin-ai-feed" class="flex-1 min-h-[260px] max-h-[420px] overflow-y-auto space-y-3 p-4 bg-slate-50 rounded-3xl border border-slate-100">
+                        <div class="p-4 bg-white rounded-2xl border border-slate-200/70 text-xs font-medium text-slate-600 leading-relaxed">
+                            👋 Clique em um atalho acima ou faça qualquer pergunta sobre seu faturamento, produtos mais vendidos, estoque ou divulgação!
+                        </div>
+                    </div>
+
+                    <!-- Input do Consultor -->
+                    <form onsubmit="handleAdminAiSubmit(event)" class="flex items-center gap-2">
+                        <input type="text" id="admin-ai-input" placeholder="Pergunte sobre vendas, estoque ou ideias..."
+                            class="flex-1 px-4 py-3.5 bg-slate-50 border-2 border-slate-200/80 focus:border-purple-500 rounded-2xl text-xs font-bold outline-none transition-all">
+                        <button type="submit" id="admin-ai-send-btn"
+                            class="px-5 py-3.5 bg-purple-700 hover:bg-purple-800 text-white rounded-2xl font-black text-xs shadow-lg shadow-purple-700/20 active:scale-95 transition-all flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- MODAL: CATÁLOGO DE JOGOS REAIS DE TODAS AS LIGAS -->
@@ -1593,6 +1924,18 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 
+    <!-- LIGHTBOX COMPROVANTE PIX -->
+    <div id="modal-pix-lightbox" onclick="if (event.target === this) this.classList.add('hidden')"
+        class="fixed inset-0 z-[250] bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="relative max-w-2xl w-full flex flex-col items-center gap-3">
+            <button type="button" onclick="document.getElementById('modal-pix-lightbox').classList.add('hidden')"
+                class="self-end px-4 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-black flex items-center gap-1.5">
+                <i data-lucide="x" class="w-4 h-4"></i> Fechar
+            </button>
+            <img id="pix-lightbox-img" src="" alt="Comprovante Pix Ampliado" class="max-h-[82vh] w-auto rounded-2xl shadow-2xl border-2 border-white/20 bg-white">
+        </div>
+    </div>
+
     <!-- TOAST -->
     <div id="toast"
         class="fixed top-6 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md text-white px-8 py-5 rounded-full shadow-2xl opacity-0 pointer-events-none z-[300] transition-all duration-500 transform -translate-y-20 flex items-center gap-4 justify-center">
@@ -1600,6 +1943,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <span class="text-xs font-black uppercase tracking-wider" id="toast-msg">Operação Concluída</span>
     </div>
 
+    <script src="prime-ai.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, onSnapshot, updateDoc, setDoc, collection, query, orderBy, limit, deleteDoc, getDoc, writeBatch, addDoc, getDocs, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -1758,11 +2102,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     knownOrderIds = newIds;
 
                     if (hasNewOrders) {
-                        notifyNewOrder(newCount);
+                        const newestOrder = state.pedidos[0];
+                        notifyNewOrder(newCount, newestOrder);
                     }
 
                     renderPedidos(); 
-                    renderStats(); 
+                    renderStats();
+                    updateIaTabStats(); 
                 }, (err) => console.error("Erro snapshot pedidos:", err));
             } catch (e) {
                 console.error("Erro ao inicializar admin:", e);
@@ -1774,7 +2120,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let newOrderTitleInterval = null;
         let newOrderCount = 0;
 
-        function notifyNewOrder(count) {
+        function notifyNewOrder(count, newestOrder = null) {
             newOrderCount += count;
 
             // 1. Som via Web Audio API (não precisa de arquivo externo)
@@ -1813,8 +2159,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 badge.innerText = newOrderCount;
             });
 
-            // 3. Toast especial de novo pedido
-            toast(`🔔 ${count} novo(s) pedido(s) chegou!`, 'success');
+            // 3. Toast especial de novo pedido (inclui status da conferência Pix IA se houver)
+            const pixSt = newestOrder && newestOrder.comprovantePix && newestOrder.comprovantePix.status;
+            if (pixSt === 'aprovado') {
+                toast(`🔔 Novo pedido! ✅ Pix conferido pela IA (Tudo certo!)`, 'success');
+            } else if (pixSt === 'divergente' || pixSt === 'revisar') {
+                toast(`🔔 Novo pedido! ⚠️ Atenção: Pix divergente — conferir comprovante!`, 'error');
+            } else if (pixSt === 'pendente_revisao') {
+                toast(`🔔 Novo pedido com comprovante Pix anexado!`, 'success');
+            } else {
+                toast(`🔔 ${count} novo(s) pedido(s) chegou!`, 'success');
+            }
 
             // 4. Título da aba pisca
             const originalTitle = 'Painel de Controle | Prime Açaí';
@@ -1879,7 +2234,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // --- RENDERERS ---
         function renderAll() {
             if (!state.config) return;
-            renderProducts(); renderAccompaniments(); renderCremes(); renderCoberturas(); renderAdicionaisExtras(); fillConfigForm(); renderStats(); lucide.createIcons();
+            renderProducts(); renderAccompaniments(); renderCremes(); renderCoberturas(); renderAdicionaisExtras(); fillConfigForm(); fillIaConfigForm(); renderStats(); updateIaTabStats(); lucide.createIcons();
         }
 
         function renderStats() {
@@ -1981,6 +2336,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 .replace(/'/g, '&#039;');
         }
 
+        function renderPixAuditBadge(p) {
+            const cp = p && p.comprovantePix;
+            if (!cp) return '';
+            if (cp.status === 'aprovado') {
+                return `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[9px] font-black uppercase tracking-wider" title="${escapeHTML(cp.resumoAdmin || 'Pix conferido automaticamente pela IA')}">✅ Pix Conferido IA</span>`;
+            }
+            if (cp.status === 'aprovado_manual') {
+                return `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9px] font-black uppercase tracking-wider">✅ Pix Aprovado</span>`;
+            }
+            if (cp.status === 'divergente' || cp.status === 'revisar') {
+                return `<span class="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[9px] font-black uppercase tracking-wider animate-pulse" title="${escapeHTML(cp.resumoAdmin || 'Divergência detectada no comprovante Pix')}">⚠️ Pix Divergente</span>`;
+            }
+            return `<span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-[9px] font-black uppercase tracking-wider">📎 Comprovante Pix</span>`;
+        }
+
         function renderPedidos() {
             const listAll = document.getElementById('all-orders-list');
             const listRecent = document.getElementById('recent-orders-list');
@@ -1996,7 +2366,16 @@ document.addEventListener('DOMContentLoaded', function() {
             const filteredOrders = state.pedidos.filter(p => {
                 const matchName = (p.cliente || 'Sem Nome').toLowerCase().includes(filterName);
                 const matchDate = filterDate ? new Date(p.data).toISOString().split('T')[0] === filterDate : true;
-                const matchPayment = filterPayment ? (p.pagamento || '').includes(filterPayment) : true;
+                let matchPayment = true;
+                if (filterPayment === 'pix_ok') {
+                    const st = p.comprovantePix && p.comprovantePix.status;
+                    matchPayment = st === 'aprovado' || st === 'aprovado_manual';
+                } else if (filterPayment === 'pix_divergente') {
+                    const st = p.comprovantePix && p.comprovantePix.status;
+                    matchPayment = st === 'divergente' || st === 'revisar' || st === 'pendente_revisao';
+                } else if (filterPayment) {
+                    matchPayment = (p.pagamento || '').includes(filterPayment);
+                }
                 return matchName && matchDate && matchPayment;
             });
 
@@ -2004,7 +2383,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 let promoBadge = '';
                 if (p.cupomSorteio) {
                     promoBadge = `<span class="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[9px] font-black uppercase tracking-wider" title="Cupom do Sorteio Gerado">🎟️ Cupom Sorteio</span>`;
-                } else if (state.config.promocoes && state.config.promocoes.ativa && state.config.promocoes.tipo !== 'sorteio') {
+                } else if (state.config && state.config.promocoes && state.config.promocoes.ativa && state.config.promocoes.tipo !== 'sorteio') {
                     promoBadge = `<span class="px-2 py-0.5 bg-brand-50 text-brand-600 rounded-lg text-[9px] font-black uppercase tracking-wider cursor-help" title="Promoção cumulativa ativa">🎁 Promoção</span>`;
                 }
 
@@ -2012,6 +2391,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const deliveryBadge = isEntrega 
                     ? `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9px] font-black uppercase tracking-wider">🛵 Entrega (${escapeHTML(p.bairro || 'Delivery')})</span>`
                     : `<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-[9px] font-black uppercase tracking-wider">🏪 Retirada</span>`;
+                const pixAuditBadge = renderPixAuditBadge(p);
 
                 return `
                 <div class="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-slate-50 transition-all group ${state.selectedOrders?.has(p.id) ? 'bg-brand-50/30' : ''}">
@@ -2027,6 +2407,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                    ${escapeHTML(p.cliente || 'Sem Nome')} 
                                    <span class="px-2 py-0.5 bg-slate-100 rounded-lg text-[10px] text-slate-400 font-bold uppercase tracking-wider group-hover:bg-white transition-colors">#${escapeHTML(p.id.slice(-4))}</span>
                                    ${deliveryBadge}
+                                   ${pixAuditBadge}
                                    ${promoBadge}
                                </h4>
                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">${p.data ? new Date(p.data).toLocaleString('pt-BR') : 'Data Desconhecida'}</p>
@@ -2056,12 +2437,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (listRecent) {
                 const recentOrders = state.pedidos.slice(0, 5);
                 listRecent.innerHTML = recentOrders.length === 0 ? '<div class="p-10 text-center text-slate-300 font-bold uppercase tracking-widest text-[10px]">Sem pedidos recentes</div>' : recentOrders.map(p => `
-                     <div class="p-8 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                     <div onclick="viewOrderDetails('${p.id}')" class="p-8 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
                         <div class="flex items-center gap-4">
-                            <div class="w-2 h-10 bg-brand-500 rounded-full"></div>
+                            <div class="w-2 h-10 ${p.comprovantePix && (p.comprovantePix.status === 'aprovado' || p.comprovantePix.status === 'aprovado_manual') ? 'bg-emerald-500' : (p.comprovantePix && (p.comprovantePix.status === 'divergente' || p.comprovantePix.status === 'revisar') ? 'bg-amber-500' : 'bg-brand-500')} rounded-full"></div>
                             <div>
-                                 <h5 class="font-bold text-slate-800">${escapeHTML(p.cliente || 'Sem Nome')}</h5>
-                                 <p class="text-xs text-slate-400 font-medium">R$ ${(p.total || 0).toFixed(2).replace('.', ',')}</p>
+                                 <h5 class="font-bold text-slate-800 flex items-center gap-2 flex-wrap">${escapeHTML(p.cliente || 'Sem Nome')} ${renderPixAuditBadge(p)}</h5>
+                                 <p class="text-xs text-slate-400 font-medium">R$ ${(p.total || 0).toFixed(2).replace('.', ',')} • ${escapeHTML(p.pagamento || 'N/A')}</p>
                             </div>
                         </div>
                         <span class="px-4 py-2 bg-slate-50 rounded-xl text-xs font-bold text-slate-600">${p.data ? new Date(p.data).toLocaleDateString('pt-BR') : '-'}</span>
@@ -2146,6 +2527,95 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }
 
+            // Bloco de Conferência Automática de Pix (IA)
+            let pixAuditHtml = '';
+            if (p.comprovantePix) {
+                const cp = p.comprovantePix;
+                const fmtVal = (v) => (v !== null && v !== undefined && !isNaN(Number(v)))
+                    ? 'R$ ' + Number(v).toFixed(2).replace('.', ',')
+                    : 'Não lido';
+                const isOk = cp.status === 'aprovado' || cp.status === 'aprovado_manual';
+                const isWarn = cp.status === 'divergente' || cp.status === 'revisar';
+                const boxClass = isOk
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                    : (isWarn ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-blue-50 border-blue-200 text-blue-950');
+                const titleTxt = cp.status === 'aprovado'
+                    ? '✅ Pix Conferido pela IA — Tudo Certo!'
+                    : (cp.status === 'aprovado_manual'
+                        ? '✅ Pix Aprovado Manualmente'
+                        : (isWarn ? '⚠️ Pix Divergente — Revisar Comprovante!' : '📎 Comprovante Pix Anexado (Aguardando)'));
+
+                pixAuditHtml = `
+                    <div class="p-5 rounded-2xl border-2 ${boxClass} space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-[10px] font-black uppercase tracking-widest opacity-70">Conferência Automática de Pix</p>
+                                <h4 class="font-black text-sm mt-0.5">${titleTxt}</h4>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-white/80 text-[9px] font-black uppercase tracking-wider border border-black/5 shrink-0">${escapeHTML(cp.modo || 'manual')}</span>
+                        </div>
+                        ${cp.resumoAdmin ? `<p class="text-xs font-semibold leading-snug">${escapeHTML(cp.resumoAdmin)}</p>` : ''}
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="p-2.5 bg-white/80 rounded-xl border border-black/5">
+                                <span class="text-[9px] font-black uppercase text-slate-400 block">Valor Esperado</span>
+                                <strong class="text-slate-900">${fmtVal(cp.valorEsperado !== undefined ? cp.valorEsperado : p.total)}</strong>
+                            </div>
+                            <div class="p-2.5 bg-white/80 rounded-xl border border-black/5">
+                                <span class="text-[9px] font-black uppercase text-slate-400 block">Valor Lido no Print</span>
+                                <strong class="${cp.valorConfere ? 'text-emerald-700' : 'text-red-600'}">${fmtVal(cp.valorEncontrado)}</strong>
+                            </div>
+                            <div class="p-2.5 bg-white/80 rounded-xl border border-black/5">
+                                <span class="text-[9px] font-black uppercase text-slate-400 block">Recebedor Esperado</span>
+                                <strong class="text-slate-900 truncate block">${escapeHTML(cp.recebedorEsperado || (state.config && state.config.pixName) || '-')}</strong>
+                            </div>
+                            <div class="p-2.5 bg-white/80 rounded-xl border border-black/5">
+                                <span class="text-[9px] font-black uppercase text-slate-400 block">Recebedor Lido</span>
+                                <strong class="${cp.recebedorConfere ? 'text-emerald-700' : 'text-amber-700'} truncate block">${escapeHTML(cp.recebedorEncontrado || 'Não lido')}</strong>
+                            </div>
+                        </div>
+                        ${(cp.dataHora || cp.idTransacao) ? `
+                            <div class="text-[10px] font-bold opacity-80 space-y-0.5">
+                                ${cp.dataHora ? `<p>🕒 Data/Hora no comprovante: ${escapeHTML(cp.dataHora)}</p>` : ''}
+                                ${cp.idTransacao ? `<p class="font-mono truncate">🔑 ID/E2E: ${escapeHTML(cp.idTransacao)}</p>` : ''}
+                            </div>
+                        ` : ''}
+                        ${cp.imagem ? `
+                            <div class="pt-1">
+                                <button type="button" onclick="openPixLightbox('${p.id}')" class="w-full p-2 bg-white rounded-xl border border-black/10 hover:border-brand-500 transition-all flex items-center gap-3 text-left">
+                                    <img src="${cp.imagem}" alt="Print Pix" class="w-12 h-14 object-cover rounded-lg border border-slate-200 shrink-0">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-black text-slate-800">Ver Print do Comprovante</p>
+                                        <p class="text-[10px] text-slate-400 font-semibold">Clique para ampliar em tela cheia</p>
+                                    </div>
+                                    <i data-lucide="maximize-2" class="w-4 h-4 text-slate-400 shrink-0 mr-1"></i>
+                                </button>
+                            </div>
+                        ` : (cp.arquivoTipo === 'pdf' ? `<p class="text-[10px] font-bold text-slate-500">📄 Comprovante enviado em formato PDF (${escapeHTML(cp.arquivoNome || 'comprovante.pdf')}).</p>` : '')}
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="updateOrderPixStatus('${p.id}', 'aprovado_manual')" class="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all">
+                                ✅ Confirmar Pix
+                            </button>
+                            <button type="button" onclick="updateOrderPixStatus('${p.id}', 'divergente')" class="py-2.5 px-3 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all">
+                                ⚠️ Divergente
+                            </button>
+                            ${cp.imagem ? `
+                                <button type="button" onclick="reanalyzeOrderPix('${p.id}')" id="btn-reanalyze-pix-${p.id}" class="py-2.5 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all">
+                                    🤖 Reanalisar IA
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>`;
+            } else if ((p.pagamento || '').toLowerCase().includes('pix')) {
+                pixAuditHtml = `
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="zap" class="w-4 h-4"></i></div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-700">Pagamento via Pix (Sem print anexado no site)</p>
+                            <p class="text-[10px] text-slate-400 font-medium">Confira o comprovante enviado pelo cliente no WhatsApp.</p>
+                        </div>
+                    </div>`;
+            }
+
             let html = `
                 <div class="space-y-4">
                     <div class="p-5 bg-slate-50 rounded-2xl">
@@ -2154,6 +2624,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="text-xs text-brand-600 font-bold">${escapeHTML(p.telefone || 'Sem Telefone')}</p>
                     </div>
                     
+                    ${pixAuditHtml}
+
                     ${enderecoHtml}
 
                     ${cupomSorteioHtml}
@@ -2831,6 +3303,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // --- GLOBAL ACTIONS ---
         window.showTab = (tab) => {
+            if (tab !== 'ia' && typeof window._lockIaVault === 'function') {
+                window._lockIaVault(true);
+            }
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.mobile-nav-item').forEach(el => el.classList.remove('active'));
@@ -4413,7 +4888,542 @@ document.addEventListener('DOMContentLoaded', function() {
             } catch(e) { toast('Erro ao remover jogo', 'error'); }
         };
 
+        // ============================================================
+        //  🟣 COFRE TRANCADO DA IA, PREFERÊNCIAS, CONSULTOR & AUDITORIA PIX
+        // ============================================================
 
+        const IA_VAULT_SALT = 'prime-ai-vault-v1:';
+        // SHA-256 salted da senha master padrão (nunca exposta em texto puro no HTML)
+        const DEFAULT_IA_MASTER_HASH = '97db141baaee93f83ac47e429ee9de282dfda75494fed8ea26c485bfba9cee98';
+        let _iaVaultUnlocked = false;
+        let _iaVaultFailedAttempts = 0;
+        let _iaVaultLockoutUntil = 0;
+        let _iaVaultAutoLockTimer = null;
+
+        // SHA-256 puro em JS (fallback para file:// ou HTTP sem crypto.subtle)
+        function sha256Fallback(ascii) {
+            const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+            const maxWord = Math.pow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while ((ascii.length % 64) - 56) ascii += '\x00';
+            for (let i = 0; i < ascii.length; i++) {
+                const j = ascii.charCodeAt(i);
+                words[i >> 2] |= j << (((3 - i) % 4) * 8);
+            }
+            words[words.length] = (asciiBitLength / maxWord) | 0;
+            words[words.length] = asciiBitLength;
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, (j += 16));
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash[4] = (hash[4] + temp1) | 0;
+                    hash.pop();
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? '0' : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        async function hashIaMasterPass(plainPass) {
+            const payload = IA_VAULT_SALT + String(plainPass || '');
+            try {
+                if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+                    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (_) {}
+            // Encode UTF-8 bytes para o fallback puro JS
+            const utf8 = unescape(encodeURIComponent(payload));
+            return sha256Fallback(utf8);
+        }
+
+        function getCurrentIaConfig() {
+            const cfg = (state.config && state.config.iaConfig) || {};
+            return {
+                ativa: cfg.ativa !== false,
+                pixVerificacaoAtiva: cfg.pixVerificacaoAtiva !== false,
+                apiKey: cfg.apiKey || '',
+                proxyUrl: cfg.proxyUrl || '',
+                modelo: cfg.modelo || 'gemini-helium',
+                tomVoz: cfg.tomVoz || 'amigavel',
+                instrucoesExtras: cfg.instrucoesExtras || '',
+                masterPassHash: cfg.masterPassHash || '',
+                modoEconomico: cfg.modoEconomico !== false,
+                rateLimitPerMin: parseInt(cfg.rateLimitPerMin, 10) || 5,
+                rateLimitPerDay: parseInt(cfg.rateLimitPerDay, 10) || 30,
+                pixLimitPerHour: parseInt(cfg.pixLimitPerHour, 10) || 6
+            };
+        }
+
+        function updateIaVaultUI() {
+            const cfg = getCurrentIaConfig();
+            const lockedView = document.getElementById('ia-vault-locked');
+            const unlockedView = document.getElementById('ia-vault-unlocked');
+            const headerIcon = document.getElementById('ia-vault-header-icon');
+            const credBadge = document.getElementById('ia-vault-cred-badge');
+            const hasCreds = typeof window.PrimeAI !== 'undefined' && window.PrimeAI.hasRemoteAI(cfg);
+
+            if (credBadge) {
+                if (hasCreds) {
+                    credBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[9px] font-black uppercase tracking-wider text-emerald-300 shrink-0';
+                    credBadge.innerText = cfg.proxyUrl ? 'Proxy Ativo 🔒' : 'Chave Ativa 🔒';
+                } else {
+                    credBadge.className = 'px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[9px] font-black uppercase tracking-wider text-slate-300 shrink-0';
+                    credBadge.innerText = 'Modo Local';
+                }
+            }
+
+            if (lockedView) lockedView.classList.toggle('hidden', _iaVaultUnlocked);
+            if (unlockedView) unlockedView.classList.toggle('hidden', !_iaVaultUnlocked);
+            if (headerIcon) headerIcon.setAttribute('data-lucide', _iaVaultUnlocked ? 'unlock' : 'lock');
+
+            const elKey = document.getElementById('ia-conf-apikey');
+            const elProxy = document.getElementById('ia-conf-proxy');
+            const elModel = document.getElementById('ia-conf-modelo');
+            const elEco = document.getElementById('ia-conf-modo-economico');
+            const elRateMin = document.getElementById('ia-conf-rate-min');
+            const elRateDay = document.getElementById('ia-conf-rate-day');
+            const elPixHour = document.getElementById('ia-conf-pix-hour');
+
+            if (_iaVaultUnlocked) {
+                if (elKey && document.activeElement !== elKey) elKey.value = cfg.apiKey;
+                if (elProxy && document.activeElement !== elProxy) elProxy.value = cfg.proxyUrl;
+                if (elModel) elModel.value = cfg.modelo;
+                if (elEco) elEco.checked = cfg.modoEconomico !== false;
+                if (elRateMin && document.activeElement !== elRateMin) elRateMin.value = cfg.rateLimitPerMin || 5;
+                if (elRateDay && document.activeElement !== elRateDay) elRateDay.value = cfg.rateLimitPerDay || 30;
+                if (elPixHour && document.activeElement !== elPixHour) elPixHour.value = cfg.pixLimitPerHour || 6;
+            } else {
+                // Garante que nenhuma credencial permaneça no DOM enquanto trancado
+                if (elKey) { elKey.value = ''; elKey.type = 'password'; }
+                if (elProxy) elProxy.value = '';
+            }
+            lucide.createIcons();
+        }
+
+        function lockIaVault(silent = false) {
+            const wasUnlocked = _iaVaultUnlocked;
+            _iaVaultUnlocked = false;
+            if (_iaVaultAutoLockTimer) {
+                clearTimeout(_iaVaultAutoLockTimer);
+                _iaVaultAutoLockTimer = null;
+            }
+            ['ia-conf-apikey', 'ia-conf-proxy', 'ia-vault-pass-input', 'ia-new-master-pass', 'ia-new-master-pass-confirm'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const keyEl = document.getElementById('ia-conf-apikey');
+            if (keyEl) keyEl.type = 'password';
+            const changeBox = document.getElementById('ia-master-change-box');
+            if (changeBox) changeBox.classList.add('hidden');
+            const testRes = document.getElementById('ia-test-result');
+            if (testRes) testRes.classList.add('hidden');
+            updateIaVaultUI();
+            if (!silent && wasUnlocked) toast('Credenciais da IA trancadas! 🔒');
+        }
+        window.lockIaVault = lockIaVault;
+        window._lockIaVault = lockIaVault;
+
+        window.unlockIaVault = async (ev) => {
+            if (ev) ev.preventDefault();
+            const errEl = document.getElementById('ia-vault-error');
+            const passEl = document.getElementById('ia-vault-pass-input');
+            if (errEl) errEl.classList.add('hidden');
+
+            const now = Date.now();
+            if (now < _iaVaultLockoutUntil) {
+                const secs = Math.ceil((_iaVaultLockoutUntil - now) / 1000);
+                if (errEl) {
+                    errEl.innerText = `Muitas tentativas incorretas. Aguarde ${secs}s para tentar novamente.`;
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const typed = passEl ? passEl.value : '';
+            if (!typed) {
+                if (errEl) {
+                    errEl.innerText = 'Digite a Senha Master para acessar as credenciais.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const cfg = getCurrentIaConfig();
+            const expectedHash = (cfg.masterPassHash && cfg.masterPassHash.length === 64)
+                ? cfg.masterPassHash
+                : DEFAULT_IA_MASTER_HASH;
+            const typedHash = await hashIaMasterPass(typed);
+
+            if (typedHash === expectedHash) {
+                _iaVaultUnlocked = true;
+                _iaVaultFailedAttempts = 0;
+                if (passEl) passEl.value = '';
+                if (_iaVaultAutoLockTimer) clearTimeout(_iaVaultAutoLockTimer);
+                // Auto-tranca após 10 minutos de sessão destrancada
+                _iaVaultAutoLockTimer = setTimeout(() => lockIaVault(false), 10 * 60 * 1000);
+                updateIaVaultUI();
+                toast('Cofre de credenciais destrancado! 🔓');
+            } else {
+                _iaVaultFailedAttempts++;
+                if (passEl) passEl.value = '';
+                if (_iaVaultFailedAttempts >= 5) {
+                    _iaVaultLockoutUntil = Date.now() + 30000;
+                    _iaVaultFailedAttempts = 0;
+                }
+                if (errEl) {
+                    errEl.innerText = 'Senha Master incorreta. Acesso negado às credenciais da IA.';
+                    errEl.classList.remove('hidden');
+                }
+            }
+        };
+
+        window.changeIaMasterPassword = async () => {
+            if (!_iaVaultUnlocked) return toast('Destranque o cofre primeiro!', 'error');
+            const p1 = (document.getElementById('ia-new-master-pass')?.value || '');
+            const p2 = (document.getElementById('ia-new-master-pass-confirm')?.value || '');
+            if (p1.length < 6) return toast('A nova Senha Master precisa ter pelo menos 6 caracteres.', 'error');
+            if (p1 !== p2) return toast('As senhas não coincidem.', 'error');
+
+            try {
+                const newHash = await hashIaMasterPass(p1);
+                await setDoc(doc(db, 'loja', 'config'), { iaConfig: { masterPassHash: newHash } }, { merge: true });
+                if (state.config) {
+                    state.config.iaConfig = { ...(state.config.iaConfig || {}), masterPassHash: newHash };
+                }
+                document.getElementById('ia-new-master-pass').value = '';
+                document.getElementById('ia-new-master-pass-confirm').value = '';
+                document.getElementById('ia-master-change-box').classList.add('hidden');
+                toast('Senha Master atualizada com sucesso! 🔐');
+            } catch (e) {
+                console.error('Erro ao alterar Senha Master:', e);
+                toast('Erro ao atualizar Senha Master: ' + (e.message || e), 'error');
+            }
+        };
+
+        function fillIaConfigForm() {
+            const cfg = getCurrentIaConfig();
+            const elAtiva = document.getElementById('ia-conf-ativa');
+            const elPix = document.getElementById('ia-conf-pix');
+            const elTom = document.getElementById('ia-conf-tom');
+            const elInst = document.getElementById('ia-conf-instrucoes');
+
+            if (elAtiva) elAtiva.checked = cfg.ativa;
+            if (elPix) elPix.checked = cfg.pixVerificacaoAtiva;
+            if (elTom) elTom.value = cfg.tomVoz;
+            if (elInst && document.activeElement !== elInst) elInst.value = cfg.instrucoesExtras;
+
+            updateIaVaultUI();
+
+            const pill = document.getElementById('ia-engine-status-pill');
+            if (pill && typeof window.PrimeAI !== 'undefined') {
+                const remote = window.PrimeAI.hasRemoteAI(cfg);
+                if (remote) {
+                    pill.className = 'px-5 py-3 rounded-full border-2 border-emerald-200 bg-emerald-50 text-emerald-700 font-black text-[11px] uppercase tracking-widest flex items-center gap-2.5 shadow-sm';
+                    pill.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span>IA Gemini Ativa (Credenciais Protegidas 🔒)</span>`;
+                } else {
+                    pill.className = 'px-5 py-3 rounded-full border-2 border-purple-200 bg-purple-50 text-purple-700 font-black text-[11px] uppercase tracking-widest flex items-center gap-2.5 shadow-sm';
+                    pill.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span><span>Modo Inteligente Local</span>`;
+                }
+            }
+        }
+
+        function updateIaTabStats() {
+            if (typeof window.PrimeAI === 'undefined') return;
+            const analytics = window.PrimeAI.buildAdminAnalytics(state);
+            const okEl = document.getElementById('ia-stat-pix-ok');
+            const warnEl = document.getElementById('ia-stat-pix-warn');
+            const ticketEl = document.getElementById('ia-stat-ticket');
+            if (okEl) okEl.innerText = analytics.pixAprovadosIA;
+            if (warnEl) warnEl.innerText = analytics.pixDivergentesIA + analytics.pixPendentes;
+            if (ticketEl) ticketEl.innerText = window.PrimeAI.formatBRL(analytics.ticketMedio);
+        }
+
+        window.toggleIaKeyVisibility = () => {
+            if (!_iaVaultUnlocked) return;
+            const inp = document.getElementById('ia-conf-apikey');
+            const icon = document.getElementById('ia-key-eye-icon');
+            if (!inp) return;
+            const isPass = inp.type === 'password';
+            inp.type = isPass ? 'text' : 'password';
+            if (icon) icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        };
+
+        // Salva SOMENTE preferências da loja (nunca altera nem expõe credenciais trancadas)
+        window.saveIaStorePrefs = async () => {
+            const prefs = {
+                ativa: document.getElementById('ia-conf-ativa')?.checked !== false,
+                pixVerificacaoAtiva: document.getElementById('ia-conf-pix')?.checked !== false,
+                tomVoz: document.getElementById('ia-conf-tom')?.value || 'amigavel',
+                instrucoesExtras: (document.getElementById('ia-conf-instrucoes')?.value || '').trim()
+            };
+            try {
+                await setDoc(doc(db, 'loja', 'config'), { iaConfig: prefs }, { merge: true });
+                if (state.config) {
+                    state.config.iaConfig = { ...(state.config.iaConfig || {}), ...prefs };
+                }
+                fillIaConfigForm();
+                toast('Preferências da IA salvas com sucesso! ✨');
+            } catch (e) {
+                console.error('Erro ao salvar preferências da IA:', e);
+                toast('Erro ao salvar preferências: ' + (e.message || e), 'error');
+            }
+        };
+
+        // Salva credenciais técnicas + modo econômico e anti-abuso (APENAS se o Cofre Master estiver destrancado)
+        window.saveIaCredentials = async () => {
+            if (!_iaVaultUnlocked) return toast('Acesso bloqueado: destranque o cofre com a Senha Master.', 'error');
+            const clamp = (val, def, min, max) => {
+                const n = parseInt(val, 10);
+                return isNaN(n) ? def : Math.min(max, Math.max(min, n));
+            };
+            const creds = {
+                apiKey: (document.getElementById('ia-conf-apikey')?.value || '').trim(),
+                modelo: document.getElementById('ia-conf-modelo')?.value || 'gemini-helium',
+                proxyUrl: (document.getElementById('ia-conf-proxy')?.value || '').trim(),
+                modoEconomico: document.getElementById('ia-conf-modo-economico')?.checked !== false,
+                rateLimitPerMin: clamp(document.getElementById('ia-conf-rate-min')?.value, 5, 1, 60),
+                rateLimitPerDay: clamp(document.getElementById('ia-conf-rate-day')?.value, 30, 5, 500),
+                pixLimitPerHour: clamp(document.getElementById('ia-conf-pix-hour')?.value, 6, 1, 50)
+            };
+            try {
+                await setDoc(doc(db, 'loja', 'config'), { iaConfig: creds }, { merge: true });
+                if (state.config) {
+                    state.config.iaConfig = { ...(state.config.iaConfig || {}), ...creds };
+                }
+                fillIaConfigForm();
+                toast('Credenciais e limites anti-abuso salvos! 🔒');
+            } catch (e) {
+                console.error('Erro ao salvar credenciais IA:', e);
+                toast('Erro ao salvar credenciais: ' + (e.message || e), 'error');
+            }
+        };
+
+        window.testIaConnection = async () => {
+            if (!_iaVaultUnlocked) return toast('Destranque o cofre primeiro para testar as credenciais.', 'error');
+            if (typeof window.PrimeAI === 'undefined') return toast('Motor IA não carregado.', 'error');
+            const iaConfig = {
+                ...getCurrentIaConfig(),
+                apiKey: (document.getElementById('ia-conf-apikey')?.value || '').trim(),
+                modelo: document.getElementById('ia-conf-modelo')?.value || 'gemini-helium',
+                proxyUrl: (document.getElementById('ia-conf-proxy')?.value || '').trim()
+            };
+            const resBox = document.getElementById('ia-test-result');
+            const btn = document.getElementById('btn-test-ia');
+
+            if (!window.PrimeAI.hasRemoteAI(iaConfig)) {
+                if (resBox) {
+                    resBox.className = 'text-xs font-bold p-3.5 rounded-2xl border bg-purple-500/15 border-purple-400/30 text-purple-200';
+                    resBox.innerText = 'ℹ️ Nenhuma chave Gemini ou URL de Proxy informada. O site está usando o Modo Inteligente Local.';
+                    resBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (btn) { btn.disabled = true; btn.innerHTML = 'Testando...'; }
+            if (resBox) {
+                resBox.className = 'text-xs font-bold p-3.5 rounded-2xl border bg-white/5 border-white/15 text-slate-300';
+                resBox.innerText = 'Conectando à Gemini Interactions API...';
+                resBox.classList.remove('hidden');
+            }
+
+            try {
+                const res = await window.PrimeAI.testConnection(iaConfig);
+                if (resBox) {
+                    resBox.className = 'text-xs font-bold p-3.5 rounded-2xl border bg-emerald-500/15 border-emerald-400/30 text-emerald-200';
+                    resBox.innerText = `✅ Conectado ao modelo ${res.model} em ${res.latencyMs}ms! Resposta: "${res.reply}"`;
+                }
+                toast('Conexão com Gemini IA verificada! ✅');
+            } catch (err) {
+                if (resBox) {
+                    resBox.className = 'text-xs font-bold p-3.5 rounded-2xl border bg-red-500/15 border-red-400/30 text-red-200';
+                    resBox.innerText = `❌ Falha ao conectar: ${err.message || err}`;
+                }
+                toast('Erro ao testar IA: ' + (err.message || 'verifique as credenciais'), 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="wifi" class="w-4 h-4"></i> Testar IA';
+                    lucide.createIcons();
+                }
+            }
+        };
+
+        // --- CONSULTOR IA DO PAINEL ---
+        function formatAdminAiText(text) {
+            return escapeHTML(text || '')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-black text-slate-900">$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
+        window.handleAdminAiSubmit = (ev) => {
+            if (ev) ev.preventDefault();
+            const inp = document.getElementById('admin-ai-input');
+            const text = inp ? inp.value.trim() : '';
+            if (!text) return;
+            inp.value = '';
+            window.askAdminAi(text);
+        };
+
+        window.askAdminAi = async (promptText) => {
+            if (typeof window.PrimeAI === 'undefined') return toast('Motor IA não carregado.', 'error');
+            const feed = document.getElementById('admin-ai-feed');
+            const sendBtn = document.getElementById('admin-ai-send-btn');
+            if (!feed) return;
+
+            feed.innerHTML += `
+                <div class="flex justify-end">
+                    <div class="max-w-[85%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-purple-700 text-white text-xs font-bold shadow-sm">
+                        ${escapeHTML(promptText)}
+                    </div>
+                </div>`;
+            const loadingId = 'admin-ai-load-' + Date.now();
+            feed.innerHTML += `
+                <div id="${loadingId}" class="p-3.5 bg-white rounded-2xl border border-purple-100 text-xs font-bold text-purple-700 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-purple-500 animate-ping"></span>
+                    <span>Analisando pedidos, estoque e métricas em tempo real...</span>
+                </div>`;
+            feed.scrollTop = feed.scrollHeight;
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                const res = await window.PrimeAI.askAdminCopilot({
+                    prompt: promptText,
+                    adminState: state,
+                    iaConfig: getCurrentIaConfig()
+                });
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) {
+                    loadEl.outerHTML = `
+                        <div class="p-4 bg-white rounded-2xl border border-slate-200/80 text-xs font-medium text-slate-700 leading-relaxed shadow-xs space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] font-black uppercase tracking-widest text-purple-600">${res.mode === 'gemini' ? '✨ Gemini IA' : '⚡ Análise Local em Tempo Real'}</span>
+                            </div>
+                            <div>${formatAdminAiText(res.reply)}</div>
+                        </div>`;
+                }
+            } catch (err) {
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) {
+                    loadEl.outerHTML = `<div class="p-3 bg-red-50 border border-red-200 rounded-2xl text-xs font-bold text-red-700">Erro ao consultar IA: ${escapeHTML(err.message || err)}</div>`;
+                }
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+                feed.scrollTop = feed.scrollHeight;
+            }
+        };
+
+        // --- AÇÕES DE AUDITORIA PIX NO PEDIDO ---
+        window.openPixLightbox = (orderId) => {
+            const p = state.pedidos.find(x => x.id === orderId);
+            if (!p || !p.comprovantePix || !p.comprovantePix.imagem) return;
+            const modal = document.getElementById('modal-pix-lightbox');
+            const img = document.getElementById('pix-lightbox-img');
+            if (img) img.src = p.comprovantePix.imagem;
+            if (modal) modal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.updateOrderPixStatus = async (orderId, newStatus) => {
+            const p = state.pedidos.find(x => x.id === orderId);
+            if (!p || !p.comprovantePix) return;
+            const updatedPix = {
+                ...p.comprovantePix,
+                status: newStatus,
+                revisadoManualEm: new Date().toISOString(),
+                resumoAdmin: newStatus === 'aprovado_manual'
+                    ? 'Confirmado manualmente pelo administrador no painel.'
+                    : 'Sinalizado como divergente pelo administrador no painel.'
+            };
+            try {
+                await updateDoc(doc(db, 'pedidos', orderId), { comprovantePix: updatedPix });
+                p.comprovantePix = updatedPix;
+                renderPedidos();
+                updateIaTabStats();
+                viewOrderDetails(orderId);
+                toast(newStatus === 'aprovado_manual' ? 'Pix confirmado com sucesso! ✅' : 'Pix marcado como divergente ⚠️');
+            } catch (e) {
+                console.error('Erro ao atualizar status Pix:', e);
+                toast('Erro ao atualizar status Pix', 'error');
+            }
+        };
+
+        window.reanalyzeOrderPix = async (orderId) => {
+            const p = state.pedidos.find(x => x.id === orderId);
+            if (!p || !p.comprovantePix || !p.comprovantePix.imagem) return;
+            const iaCfg = getCurrentIaConfig();
+            if (!window.PrimeAI || !window.PrimeAI.hasRemoteAI(iaCfg)) {
+                return toast('Configure uma chave Gemini na aba "IA & Pix Auto" para reanalisar com Vision.', 'error');
+            }
+            const btn = document.getElementById(`btn-reanalyze-pix-${orderId}`);
+            if (btn) { btn.disabled = true; btn.innerText = 'Analisando...'; }
+
+            try {
+                const dataUrl = p.comprovantePix.imagem;
+                const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                const verification = await window.PrimeAI.verifyPixReceipt({
+                    preparedMedia: {
+                        isPdf: false,
+                        fileName: p.comprovantePix.arquivoNome || 'comprovante.jpg',
+                        analysisBase64: base64,
+                        analysisMime: 'image/jpeg',
+                        previewDataUrl: dataUrl
+                    },
+                    expectedAmount: p.total || 0,
+                    expectedReceiver: (state.config && state.config.pixName) || '',
+                    expectedKey: (state.config && state.config.pixKey) || '',
+                    iaConfig: iaCfg,
+                    skipRateLimit: true
+                });
+
+                await updateDoc(doc(db, 'pedidos', orderId), { comprovantePix: verification });
+                p.comprovantePix = verification;
+                renderPedidos();
+                updateIaTabStats();
+                viewOrderDetails(orderId);
+                toast(verification.status === 'aprovado' ? 'IA confirmou: Pix OK! ✅' : 'Reanálise concluída pela IA!');
+            } catch (err) {
+                toast('Erro na reanálise: ' + (err.message || err), 'error');
+                if (btn) { btn.disabled = false; btn.innerText = '🤖 Reanalisar IA'; }
+            }
+        };
 
     </script>
 </body>
