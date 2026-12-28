@@ -993,8 +993,8 @@
         <!-- Lista de copos montados -->
         <div id="cart-items" class="space-y-4"></div>
 
-        <!-- Status do Cartão Fidelidade Ocultado no Checkout conforme solicitação -->
-        <div id="loyalty-card" class="hidden display-none"></div>
+        <!-- Barra de Progresso Fidelidade (Roxa, sem números de pontos) -->
+        <div id="loyalty-card" class="hidden"></div>
       </div>
 
       <!-- STEP 2: ENTREGA / RETIRADA -->
@@ -1023,6 +1023,8 @@
                   class="w-full p-4 bg-slate-50 rounded-2xl text-sm font-bold border-2 border-transparent focus:border-brand-500/20 focus:bg-white outline-none transition-all"
                   placeholder="(00) 00000-0000" maxlength="15">
               </div>
+              <!-- Barra de Progresso Fidelidade (sincronizada ao informar WhatsApp) -->
+              <div id="loyalty-card-step2" class="hidden"></div>
             </div>
           </div>
 
@@ -1676,9 +1678,10 @@
       currentCopo: null,
       copoQty: 1,
       userOrderCount: 0,
+      userLoyaltyData: null,
       appliedCupom: null,
       pontosConfig: {},
-      pontosMeta: 10,
+      pontosMeta: 30,
       fidelidadeAtiva: true
     };
 
@@ -1822,7 +1825,7 @@
             const data = snap.data();
             state.config = { ...state.config, ...data };
             state.pontosConfig = data.pontosConfig || {};
-            state.pontosMeta = data.pontosMeta || 10;
+            state.pontosMeta = data.pontosMeta || 30;
             state.pontosValorReais = data.pontosValorReais || 0.50;
             state.fidelidadeAtiva = (data.fidelidadeAtiva !== false) && !(data.promocoes && data.promocoes.ocultarPontos === true);
             state.maisVendido = data.maisVendido || null;
@@ -1870,6 +1873,17 @@
                   }
                 }
               }
+            }
+
+            // Atualiza barra de progresso roxa no checkout em tempo real
+            const phoneElCfg = document.getElementById('client-phone');
+            const savedPhoneCfg = phoneElCfg ? phoneElCfg.value.trim() : '';
+            if (!isFidelidadeAtiva()) {
+              if (window.renderLoyaltyStatus) window.renderLoyaltyStatus();
+            } else if (savedPhoneCfg && savedPhoneCfg.replace(/\D/g, '').length >= 10) {
+              if (window.checkUserFidelidade) window.checkUserFidelidade(savedPhoneCfg);
+            } else {
+              if (window.renderLoyaltyStatus) window.renderLoyaltyStatus();
             }
 
             // Atualiza mensagem de promoção (Sorteio vs Cumulativo)
@@ -2097,6 +2111,7 @@
       if (show) {
         window.goToCheckoutStep(1);
         window.renderCheckoutPromoCard();
+        window.renderLoyaltyStatus();
         window.renderCart();
         back.classList.remove('invisible', 'opacity-0');
         drawer.classList.remove('translate-x-full');
@@ -2484,13 +2499,173 @@
       window.validateCheckout();
     };
 
-    // --- CARTÃO FIDELIDADE NO CHECKOUT REMOVIDO ---
-    window.renderLoyaltyStatus = () => {
-      const card = document.getElementById('loyalty-card');
-      if (card) {
-        card.classList.add('hidden', 'display-none');
-        card.innerHTML = '';
+    // --- BARRA DE PROGRESSO FIDELIDADE (ROXA, SEM NÚMEROS DE PONTOS) ---
+    window.buildPurpleLoyaltyBarHtml = ({ ptAcai = 0, ptSorvete = 0, meta = 30, hasPhone = false, isStep2 = false, valorPromo = 0 } = {}) => {
+      const safeMeta = Math.max(1, Number(meta) || 30);
+      const isFidAtiva = isFidelidadeAtiva();
+      const promo = state.config && state.config.promocoes;
+      const isSorteio = promo && (promo.tipo === 'sorteio' || (!promo.tipo && (promo.tituloSorteio || promo.premioSorteio)));
+      const hasPromoCumulativa = !!(promo && promo.ativa && !isSorteio);
+
+      let html = '';
+
+      if (isFidAtiva) {
+        const isPrizeAcai = hasPhone && ptAcai >= safeMeta;
+        const pctAcai = hasPhone ? Math.min(100, Math.max(0, Math.round((ptAcai / safeMeta) * 100))) : 0;
+        const barStyleAcai = (hasPhone && ptAcai > 0) ? `width:${pctAcai}%; min-width:10px;` : 'width:0%;';
+        const hasSorveteBar = hasPhone && ptSorvete > 0;
+        const titleAcai = hasSorveteBar ? 'Club Prime Açaí' : 'Club Prime';
+
+        if (isPrizeAcai) {
+          html += `<div class="p-4 bg-gradient-to-br from-purple-600 via-violet-600 to-fuchsia-600 border border-purple-400 rounded-2xl shadow-lg shadow-purple-600/25 overflow-hidden max-w-full box-border animate-slide-up">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h4 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                <span class="text-sm">🫐</span> ${titleAcai}
+              </h4>
+              <span class="text-[10px] font-black text-purple-900 bg-white px-2.5 py-0.5 rounded-full shadow-sm shrink-0">🎉 Prêmio Liberado!</span>
+            </div>
+            <div class="w-full bg-white/25 rounded-full h-3.5 p-[2px] overflow-hidden shadow-inner">
+              <div class="h-full rounded-full bg-white transition-all duration-700 ease-out" style="width:100%;"></div>
+            </div>
+            <p class="text-[10px] text-purple-100 font-bold mt-2 leading-tight">Barra completa! Mostre no balcão ou avise no WhatsApp para resgatar seu prêmio! 🎁</p>
+          </div>`;
+        } else {
+          const caption = !hasPhone
+            ? (isStep2 ? 'Digite seu WhatsApp acima para acompanhar sua barra roxa!' : 'Informe seu WhatsApp no próximo passo para acompanhar sua barra roxa!')
+            : (ptAcai > 0
+                ? 'Continue pedindo para completar a barra roxa e liberar seu prêmio!'
+                : 'A cada pedido confirmado sua barra roxa vai enchendo até o prêmio!');
+
+          html += `<div class="p-4 bg-gradient-to-br from-purple-50 via-violet-50 to-fuchsia-50/70 border border-purple-200 rounded-2xl overflow-hidden max-w-full box-border shadow-sm animate-slide-up">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h4 class="text-xs font-black text-purple-950 flex items-center gap-1.5">
+                <span class="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs shadow-xs shrink-0">🫐</span>
+                <span>${titleAcai}</span>
+              </h4>
+              <span class="w-7 h-7 rounded-xl bg-white border border-purple-200 text-purple-600 flex items-center justify-center text-sm shadow-xs shrink-0" title="Prêmio ao completar">🎁</span>
+            </div>
+            <div class="w-full bg-purple-200/70 rounded-full h-3.5 p-[2px] overflow-hidden shadow-inner">
+              <div class="h-full rounded-full bg-gradient-to-r from-purple-600 via-violet-600 to-fuchsia-500 transition-all duration-700 ease-out shadow-sm" style="${barStyleAcai}"></div>
+            </div>
+            <p class="text-[10px] text-purple-800/80 font-semibold mt-2 leading-tight">${caption}</p>
+          </div>`;
+        }
+
+        if (hasSorveteBar) {
+          const isPrizeSorv = ptSorvete >= safeMeta;
+          const pctSorv = Math.min(100, Math.max(0, Math.round((ptSorvete / safeMeta) * 100)));
+          const barStyleSorv = ptSorvete > 0 ? `width:${pctSorv}%; min-width:10px;` : 'width:0%;';
+          if (isPrizeSorv) {
+            html += `<div class="p-4 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-600 border border-purple-400 rounded-2xl shadow-lg shadow-purple-600/25 overflow-hidden max-w-full box-border animate-slide-up">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h4 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="text-sm">🍦</span> Club Prime Sorvete
+                </h4>
+                <span class="text-[10px] font-black text-purple-900 bg-white px-2.5 py-0.5 rounded-full shadow-sm shrink-0">🎉 Prêmio Liberado!</span>
+              </div>
+              <div class="w-full bg-white/25 rounded-full h-3.5 p-[2px] overflow-hidden shadow-inner">
+                <div class="h-full rounded-full bg-white transition-all duration-700 ease-out" style="width:100%;"></div>
+              </div>
+              <p class="text-[10px] text-purple-100 font-bold mt-2 leading-tight">Barra completa! Resgate seu sorvete/picolé grátis! 🎁</p>
+            </div>`;
+          } else {
+            html += `<div class="p-4 bg-gradient-to-br from-purple-50 via-violet-50 to-indigo-50/70 border border-purple-200 rounded-2xl overflow-hidden max-w-full box-border shadow-sm animate-slide-up">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h4 class="text-xs font-black text-purple-950 flex items-center gap-1.5">
+                  <span class="w-6 h-6 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs shadow-xs shrink-0">🍦</span>
+                  <span>Club Prime Sorvete</span>
+                </h4>
+                <span class="w-7 h-7 rounded-xl bg-white border border-purple-200 text-purple-600 flex items-center justify-center text-sm shadow-xs shrink-0" title="Prêmio ao completar">🎁</span>
+              </div>
+              <div class="w-full bg-purple-200/70 rounded-full h-3.5 p-[2px] overflow-hidden shadow-inner">
+                <div class="h-full rounded-full bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-500 transition-all duration-700 ease-out shadow-sm" style="${barStyleSorv}"></div>
+              </div>
+              <p class="text-[10px] text-purple-800/80 font-semibold mt-2 leading-tight">Continue pedindo para completar a barra roxa de sorvetes!</p>
+            </div>`;
+          }
+        }
       }
+
+      if (hasPromoCumulativa && hasPhone) {
+        const promoMeta = parseFloat(promo.valor) || 100;
+        const isPrizePromo = valorPromo >= promoMeta;
+        const pctPromo = Math.min(100, Math.round((valorPromo / promoMeta) * 100));
+        if (isPrizePromo) {
+          html += `<div class="p-4 bg-gradient-to-br from-red-500 to-red-700 border border-red-400 rounded-2xl shadow-xl shadow-red-500/20 animate-pulse-slow overflow-hidden max-w-full box-border">
+            <div class="flex items-center gap-2 mb-1 justify-center">
+              <span class="text-xl">🎁</span>
+              <h4 class="text-sm font-black text-white uppercase tracking-widest text-center">PRÊMIO LIBERADO — PROMOÇÃO!</h4>
+            </div>
+            <p class="text-xs text-red-100 font-bold text-center">Mostre no balcão para ganhar seu brinde: ${window.escapeHTML(promo.brinde)}! 🎉</p>
+          </div>`;
+        } else {
+          const valorPromoFmt = valorPromo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          const promoMetaFmt = promoMeta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          const faltaFmt = Math.max(0, promoMeta - valorPromo).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          html += `<div class="p-4 bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-2xl animate-slide-up overflow-hidden max-w-full box-border shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-black text-red-900 flex items-center gap-1.5 min-w-0 break-words">🎁 Promoção: ${window.escapeHTML(promo.brinde)}</h4>
+              <span class="text-[10px] font-black text-red-600 bg-white px-2 py-0.5 rounded-md shadow-sm shrink-0">${valorPromoFmt} / ${promoMetaFmt}</span>
+            </div>
+            <div class="w-full bg-red-200/60 rounded-full h-2.5 mb-2 overflow-hidden">
+              <div class="bg-red-500 h-full rounded-full transition-all duration-500" style="width:${pctPromo}%"></div>
+            </div>
+            <p class="text-[10px] text-red-700 font-medium leading-tight">Você já gastou <strong>${valorPromoFmt}</strong>. Faltam apenas <strong class="text-red-600">${faltaFmt}</strong> para ganhar seu brinde! 🎁</p>
+          </div>`;
+        }
+      }
+
+      return html;
+    };
+
+    window.renderLoyaltyStatus = () => {
+      const card1 = document.getElementById('loyalty-card');
+      const card2 = document.getElementById('loyalty-card-step2');
+      const phoneInput = document.getElementById('client-phone');
+      const rawPhone = phoneInput ? phoneInput.value.trim() : '';
+      const phoneKey = rawPhone.replace(/\D/g, '');
+      const hasPhone = phoneKey.length >= 10;
+
+      const cached = (hasPhone && state.userLoyaltyData && state.userLoyaltyData.phoneKey === phoneKey)
+        ? state.userLoyaltyData
+        : null;
+
+      const paramsBase = {
+        ptAcai: cached ? cached.ptAcai : 0,
+        ptSorvete: cached ? cached.ptSorvete : 0,
+        valorPromo: cached ? cached.valorPromo : 0,
+        meta: state.pontosMeta || 30,
+        hasPhone: Boolean(cached)
+      };
+
+      const htmlStep1 = window.buildPurpleLoyaltyBarHtml({ ...paramsBase, isStep2: false });
+      const htmlStep2 = window.buildPurpleLoyaltyBarHtml({ ...paramsBase, isStep2: true });
+
+      if (card1) {
+        if (htmlStep1) {
+          card1.className = 'mt-3 space-y-3 overflow-hidden max-w-full box-border';
+          card1.innerHTML = htmlStep1;
+        } else {
+          card1.className = 'hidden';
+          card1.innerHTML = '';
+        }
+      }
+      if (card2) {
+        if (htmlStep2) {
+          card2.className = 'mt-1 space-y-3 overflow-hidden max-w-full box-border';
+          card2.innerHTML = htmlStep2;
+        } else {
+          card2.className = 'hidden';
+          card2.innerHTML = '';
+        }
+      }
+
+      // Se tem telefone válido mas ainda não consultamos o saldo dele no Firestore, busca agora
+      if (hasPhone && !cached && db && isFidelidadeAtiva()) {
+        window.checkUserFidelidade(rawPhone);
+      }
+
+      window.refreshIcons();
     };
 
     // --- MENSAGEM DE ANIVERSÁRIO / SORTEIO (EXIBIDA EM TODO O CHECKOUT ATÉ O PAGAMENTO) ---
@@ -3363,11 +3538,17 @@
         window.saveFormData();
         window.validateCheckout();
         
-        // LOYALTY CHECK
+        // LOYALTY CHECK (com debounce curto para atualizar a barra roxa ao digitar WhatsApp)
         const rawPhone = e.target.value;
-        if (rawPhone.length >= 14) {
-            window.checkUserFidelidade(rawPhone);
+        const phoneDigits = rawPhone.replace(/\D/g, '');
+        clearTimeout(window._fidDebounceTimer);
+        if (phoneDigits.length >= 10) {
+            window._fidDebounceTimer = setTimeout(() => {
+              window.checkUserFidelidade(rawPhone);
+            }, 220);
         } else {
+            state.userLoyaltyData = null;
+            state.userOrderCount = 0;
             window.renderLoyaltyStatus();
         }
       });
@@ -3415,8 +3596,10 @@
             window.handlePaymentChange();
           }
 
-          if (data.phone && data.phone.length >= 14) {
+          if (data.phone && data.phone.replace(/\D/g, '').length >= 10) {
             window.checkUserFidelidade(data.phone);
+          } else {
+            window.renderLoyaltyStatus();
           }
 
           window.validateCheckout();
@@ -3588,18 +3771,25 @@
     };
 
     window.checkUserFidelidade = async (phoneStr) => {
-        if (!db) return;
+        const phoneKey = String(phoneStr || '').replace(/\D/g, '');
         if (!isFidelidadeAtiva()) {
             state.userOrderCount = 0;
-            const card = document.getElementById('loyalty-card');
-            if (card) {
-                card.classList.add('hidden', 'display-none');
-                card.innerHTML = '';
-            }
+            state.userLoyaltyData = null;
+            window.renderLoyaltyStatus();
+            return;
+        }
+        if (phoneKey.length < 10) {
+            state.userOrderCount = 0;
+            state.userLoyaltyData = null;
+            window.renderLoyaltyStatus();
+            return;
+        }
+        if (!db) {
+            window.renderLoyaltyStatus();
             return;
         }
         try {
-            const docSnap = await db.collection('clientes_fidelidade').doc(phoneStr.replace(/\D/g, '')).get();
+            const docSnap = await db.collection('clientes_fidelidade').doc(phoneKey).get();
             let ptAcai = 0, ptSorvete = 0, valorPromo = 0;
             if (docSnap.exists) {
                 const d = docSnap.data();
@@ -3609,153 +3799,18 @@
                 valorPromo = parseFloat(d.valor_promo) || 0;
             }
             state.userPromoPoints = valorPromo;
-
-            const meta = state.pontosMeta || 10;
             state.userOrderCount = ptAcai + ptSorvete; // total para alertas VIP
+            state.userLoyaltyData = {
+                phoneKey,
+                ptAcai: parseFloat(Number(ptAcai).toFixed(2)) || 0,
+                ptSorvete: parseFloat(Number(ptSorvete).toFixed(2)) || 0,
+                valorPromo
+            };
 
-            const acaiFinal = parseFloat(Number(ptAcai).toFixed(2));
-            const sorvFinal = parseFloat(Number(ptSorvete).toFixed(2));
-
-            const ocultarPontos = !!(state.config && state.config.promocoes && state.config.promocoes.ocultarPontos === true);
-            const isFidAtiva = state.config && state.config.fidelidadeAtiva !== false && !ocultarPontos;
-
-            const card = document.getElementById('loyalty-card');
-            const promo = state.config && state.config.promocoes;
-            const isSorteio = promo && (promo.tipo === 'sorteio' || (!promo.tipo && (promo.tituloSorteio || promo.premioSorteio)));
-            const hasPromoCumulativa = !!(promo && promo.ativa && !isSorteio);
-            const hasAny = (isFidAtiva && (ptAcai > 0 || ptSorvete > 0)) || hasPromoCumulativa;
-
-            if (card) {
-                card.classList.add('hidden', 'display-none');
-                card.innerHTML = '';
-            }
-            return;
-
-            // Açaí card (só se fidelidade não estiver ocultada)
-            if (isFidAtiva && (ptAcai > 0 || ptSorvete === 0)) {
-                const isPrizeAcai = ptAcai >= meta;
-                const pctAcai = Math.min(100, Math.round((ptAcai / meta) * 100));
-                if (isPrizeAcai) {
-                    html += `<div class="p-4 bg-gradient-to-br from-brand-500 to-brand-700 border border-brand-400 rounded-2xl shadow-xl shadow-brand-500/20 animate-pulse-slow overflow-hidden max-w-full box-border">
-                      <div class="flex items-center gap-2 mb-1 justify-center">
-                        <span class="text-xl">🫐</span>
-                        <h4 class="text-sm font-black text-white uppercase tracking-widest text-center">PRÊMIO LIBERADO — AÇAÍ!</h4>
-                      </div>
-                      <p class="text-xs text-brand-100 font-bold text-center">Mostre no balcão para ganhar um açaí grátis! 🎉</p>
-                    </div>`;
-                } else {
-                    let subMilestones = '';
-                    if (meta <= 10) {
-                      subMilestones = '<div class="grid grid-cols-5 gap-1.5 w-full mt-2.5">';
-                      for (let i = 1; i <= meta; i++) {
-                        const isFilled = i <= ptAcai;
-                        const isPrize = (i === meta);
-                        subMilestones += `
-                          <div class="h-8 rounded-xl border ${isFilled ? 'bg-brand-600 border-brand-600 text-white shadow-sm font-black' : 'bg-white/90 border-brand-200 text-brand-400 font-medium'} flex items-center justify-center text-[10px]">
-                            ${isFilled ? (isPrize ? '🎁' : '✓') : (isPrize ? '🎁' : i)}
-                          </div>`;
-                      }
-                      subMilestones += '</div>';
-                    } else {
-                      const q1 = Math.round(meta * 0.25);
-                      const q2 = Math.round(meta * 0.5);
-                      const q3 = Math.round(meta * 0.75);
-                      const milestones = [
-                        { pts: q1, icon: ptAcai >= q1 ? '✅' : '⭐', label: `${q1} pts`, reached: ptAcai >= q1 },
-                        { pts: q2, icon: ptAcai >= q2 ? '✅' : '⭐', label: `${q2} pts`, reached: ptAcai >= q2 },
-                        { pts: q3, icon: ptAcai >= q3 ? '✅' : '⭐', label: `${q3} pts`, reached: ptAcai >= q3 },
-                        { pts: meta, icon: ptAcai >= meta ? '🏆' : '🎁', label: `${meta} pts`, reached: ptAcai >= meta }
-                      ];
-                      subMilestones = '<div class="grid grid-cols-2 gap-2 w-full mt-2.5">';
-                      milestones.forEach((m, idx) => {
-                        const isLast = idx === milestones.length - 1;
-                        subMilestones += `
-                          <div class="flex items-center gap-2 p-2 rounded-xl ${m.reached ? 'bg-brand-100/90 border-brand-300 font-black' : 'bg-white/90 border-brand-200'} border shadow-sm overflow-hidden">
-                            <span class="text-sm shrink-0">${m.icon}</span>
-                            <div class="min-w-0">
-                              <p class="text-[10px] font-black text-brand-900 truncate">${m.label}</p>
-                              <p class="text-[8px] font-bold ${m.reached ? 'text-brand-700' : (isLast ? 'text-amber-600' : 'text-slate-400')} uppercase">${m.reached ? 'Conquistado!' : (isLast ? 'Prêmio Final' : 'Meta Parcial')}</p>
-                            </div>
-                          </div>`;
-                      });
-                      subMilestones += '</div>';
-                    }
-
-                    html += `<div class="p-4 bg-gradient-to-br from-brand-50 to-brand-100 border border-brand-200 rounded-2xl overflow-hidden max-w-full box-border shadow-sm">
-                      <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-black text-brand-900 flex items-center gap-1.5">🫐 Club Prime Açaí</h4>
-                        <span class="text-[10px] font-black text-brand-600 bg-white px-2 py-0.5 rounded-md shadow-sm">${acaiFinal}/${meta} pts</span>
-                      </div>
-                      <div class="w-full bg-brand-200/60 rounded-full h-2.5 mb-1.5 overflow-hidden">
-                        <div class="bg-brand-600 h-full rounded-full transition-all duration-500" style="width:${pctAcai}%"></div>
-                      </div>
-                      <p class="text-[10px] text-brand-700 font-medium leading-tight">Você tem <strong>${acaiFinal} pts</strong>. Junte mais ${ parseFloat(Number(meta - ptAcai).toFixed(2)) } para o prêmio! 🫐</p>
-                      ${subMilestones}
-                    </div>`;
-                }
-            }
-
-            // Sorvete/Picolé card (só se fidelidade não estiver ocultada)
-            if (isFidAtiva && ptSorvete > 0) {
-                const isPrizeSorv = ptSorvete >= meta;
-                const pctSorv = Math.min(100, Math.round((ptSorvete / meta) * 100));
-                if (isPrizeSorv) {
-                    html += `<div class="p-4 bg-gradient-to-br from-indigo-500 to-indigo-700 border border-indigo-400 rounded-2xl shadow-xl shadow-indigo-500/20 animate-pulse-slow overflow-hidden max-w-full box-border">
-                      <div class="flex items-center gap-2 mb-1 justify-center">
-                        <span class="text-xl">🍦</span>
-                        <h4 class="text-sm font-black text-white uppercase tracking-widest text-center">PRÊMIO LIBERADO — SORVETE!</h4>
-                      </div>
-                      <p class="text-xs text-indigo-100 font-bold text-center">Mostre no balcão para ganhar um sorvete/picolé grátis! 🎉</p>
-                    </div>`;
-                } else {
-                    html += `<div class="p-4 bg-gradient-to-br from-indigo-50 to-indigo-100 border border-indigo-200 rounded-2xl overflow-hidden max-w-full box-border shadow-sm">
-                      <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-black text-indigo-900 flex items-center gap-1.5">🍦 Club Prime Sorvete</h4>
-                        <span class="text-[10px] font-black text-indigo-600 bg-white px-2 py-0.5 rounded-md shadow-sm">${sorvFinal}/${meta} pts</span>
-                      </div>
-                      <div class="w-full bg-indigo-200/60 rounded-full h-2.5 mb-1.5 overflow-hidden">
-                        <div class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width:${pctSorv}%"></div>
-                      </div>
-                      <p class="text-[10px] text-indigo-700 font-medium leading-tight">Você tem <strong>${sorvFinal} pts</strong>. Junte mais ${ parseFloat(Number(meta - ptSorvete).toFixed(2)) } para o prêmio! 🍦</p>
-                    </div>`;
-                }
-            }
-
-            // Promoção card cumulativo (se ativa)
-            if (hasPromoCumulativa) {
-                const promoMeta = parseFloat(promo.valor) || 100;
-                const isPrizePromo = valorPromo >= promoMeta;
-                const pctPromo = Math.min(100, Math.round((valorPromo / promoMeta) * 100));
-                
-                if (isPrizePromo) {
-                    html += `<div class="p-4 bg-gradient-to-br from-red-500 to-red-700 border border-red-400 rounded-2xl shadow-xl shadow-red-500/20 animate-pulse-slow overflow-hidden max-w-full box-border">
-                      <div class="flex items-center gap-2 mb-1 justify-center">
-                        <span class="text-xl">🎁</span>
-                        <h4 class="text-sm font-black text-white uppercase tracking-widest text-center">PRÊMIO LIBERADO — PROMOÇÃO!</h4>
-                      </div>
-                      <p class="text-xs text-red-100 font-bold text-center">Mostre no balcão para ganhar seu brinde: ${window.escapeHTML(promo.brinde)}! 🎉</p>
-                    </div>`;
-                } else {
-                    const valorPromoFmt = valorPromo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    const promoMetaFmt = promoMeta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    const faltaFmt = Math.max(0, promoMeta - valorPromo).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    html += `<div class="p-4 bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-2xl animate-slide-up overflow-hidden max-w-full box-border shadow-sm">
-                      <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-black text-red-900 flex items-center gap-1.5 min-w-0 break-words">🎁 Promoção: ${window.escapeHTML(promo.brinde)}</h4>
-                        <span class="text-[10px] font-black text-red-600 bg-white px-2 py-0.5 rounded-md shadow-sm shrink-0">${valorPromoFmt} / ${promoMetaFmt}</span>
-                      </div>
-                      <div class="w-full bg-red-200/60 rounded-full h-2.5 mb-2 overflow-hidden">
-                        <div class="bg-red-500 h-full rounded-full transition-all duration-500" style="width:${pctPromo}%"></div>
-                      </div>
-                      <p class="text-[10px] text-red-700 font-medium leading-tight">Você já gastou <strong>${valorPromoFmt}</strong>. Faltam apenas <strong class="text-red-600">${faltaFmt}</strong> para ganhar seu brinde! 🎁</p>
-                    </div>`;
-                }
-            }
-
-            card.innerHTML = html;
-            window.refreshIcons();
+            window.renderLoyaltyStatus();
         } catch (e) {
             console.error("Erro fidelidade:", e);
+            window.renderLoyaltyStatus();
         }
     };
 
@@ -4350,8 +4405,10 @@
       // Check loyalty if restored phone exists
       const phoneElRestored = document.getElementById('client-phone');
       const restoredPhone = phoneElRestored ? phoneElRestored.value : "";
-      if (restoredPhone && restoredPhone.length >= 14) {
+      if (restoredPhone && restoredPhone.replace(/\D/g, '').length >= 10) {
           window.checkUserFidelidade(restoredPhone);
+      } else {
+          window.renderLoyaltyStatus();
       }
       
       setInterval(window.updateUI, 60000);

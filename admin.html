@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <span id="pending-wa-count-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase tracking-wider">0 aguardando WhatsApp</span>
                         </div>
                         <p class="text-xs text-slate-500 font-medium mt-0.5 leading-snug">
-                            Bloqueia pedidos duplicados no site e exclui automaticamente pedidos que não chegarem no seu WhatsApp dentro do prazo.
+                            Bloqueia pedidos duplicados no site e exclui automaticamente pedidos que não chegarem no seu WhatsApp dentro do prazo (sem somar no faturamento nem na pontuação).
                         </p>
                     </div>
                 </div>
@@ -2885,7 +2885,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <span class="px-2.5 py-0.5 rounded-lg bg-amber-200/80 text-amber-950 font-mono font-black text-xs" data-wa-expire-ms="${expMs}">${formatRemainingCountdown(expMs)}</span>
                         </div>
                         <p class="text-xs font-semibold text-amber-900 leading-snug">
-                            Se o cliente não mandou a mensagem no seu WhatsApp, este pedido será <strong>excluído automaticamente</strong> quando o tempo acabar (e não entra no faturamento).
+                            Se o cliente não mandou a mensagem no seu WhatsApp, este pedido será <strong>excluído automaticamente</strong> quando o tempo acabar (não entra no faturamento nem soma pontos na fidelidade).
                         </p>
                         <div class="flex gap-2">
                             <button type="button" onclick="confirmarPedidoWhatsApp('${p.id}')" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all">
@@ -2981,8 +2981,14 @@ document.addEventListener('DOMContentLoaded', function() {
                             ⚠️ Clube Fidelidade desativado na loja. Novos pedidos não acumulam pontos.
                         </div>
                     ` : '';
+                    const pendingPointsHtml = isOrderAwaitingWhatsApp(p) ? `
+                        <div class="mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-[10px] font-bold">
+                            ⏳ Os pontos deste pedido ainda <strong>NÃO foram somados</strong> — só contam após você clicar em "✅ Recebi no WhatsApp".
+                        </div>
+                    ` : '';
 
                     el.innerHTML = `
+                        ${pendingPointsHtml}
                         ${fidAvisoHtml}
                         <div class="space-y-2 text-xs font-bold text-slate-700">
                             <div class="flex items-center justify-between">
