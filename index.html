@@ -1663,7 +1663,7 @@
         },
         antiDuplicidadeConfig: {
           autoExcluirAtivo: true,
-          tempoExpiracaoMin: 10,
+          tempoExpiracaoMin: 720,
           janelaAntiDuplicidadeMin: 3
         }
       },
@@ -3928,9 +3928,7 @@
         msg += `🚶 *Tipo:* Retirada na Loja\n`;
       }
 
-      if (isFidelidadeAtiva() && state.userOrderCount >= (state.pontosMeta || 10)) {
-          msg += `\n🎁 *[ ALERTA ] CLIENTE VIP (${state.userOrderCount} PONTOS)* 🎉🎂\n_(Lembre-se de dar o brinde e resetar os pontos dele!)_\n`;
-      }
+      // Pontuação/VIP exibida apenas na barrinha roxa do site e no painel admin (não enviada no WhatsApp)
       msg += `\n*ITENS DO PEDIDO:*\n`;
       state.cart.forEach(i => {
         msg += `▪️ ${i.qty}x ${i.name}\n`;
@@ -3984,9 +3982,7 @@
           });
       }
 
-      if (isFidelidadeAtiva() && pontosGanhos > 0) {
-          msg += `\n⭐ *+${pontosGanhosSorvete > 0 ? pontosGanhosSorvete.toString().replace('.', ',') + ' pts Sorvete' : ''}${pontosGanhosAcai > 0 && pontosGanhosSorvete > 0 ? ' | ' : ''}${pontosGanhosAcai > 0 ? pontosGanhosAcai.toString().replace('.', ',') + ' pts Açaí' : ''} Club Prime!*\n`;
-      }
+      // Pontuação calculada internamente apenas para a barrinha roxa do site e painel admin (não vai no texto do WhatsApp)
 
       msg += `\n💰 *TOTAL FINAL: ${totalFinal}*`;
       if (method === 'Pix' && !(pixReceiptPayload && pixReceiptPayload.status === 'aprovado')) {
@@ -4028,7 +4024,7 @@
 
       // Guarda o pedido PREPARADO em memória (NÃO grava no Firebase antes do cliente clicar em "Entendi! Abrir WhatsApp"!)
       const autoExcluirAtivo = antiDupCfg.autoExcluirAtivo !== false;
-      const tempoExpMin = Math.max(3, parseInt(antiDupCfg.tempoExpiracaoMin, 10) || 10);
+      const tempoExpMin = Math.max(3, parseInt(antiDupCfg.tempoExpiracaoMin, 10) || 720);
       const promoActive = Boolean(state.config.promocoes && state.config.promocoes.ativa);
       const deveCreditarPontosFidelidade = isFidelidadeAtiva() && pontosGanhos > 0;
 

@@ -571,10 +571,14 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Prazo:</span>
                         <select id="conf-auto-excluir-min" onchange="saveAntiDuplicidadeConfig()" class="bg-transparent font-black text-xs text-slate-800 outline-none cursor-pointer">
                             <option value="5">5 min</option>
-                            <option value="10" selected>10 min</option>
+                            <option value="10">10 min</option>
                             <option value="15">15 min</option>
                             <option value="20">20 min</option>
                             <option value="30">30 min</option>
+                            <option value="60">1 hora</option>
+                            <option value="360">6 horas</option>
+                            <option value="720" selected>12 horas</option>
+                            <option value="1440">24 horas</option>
                         </select>
                     </div>
                     <button type="button" onclick="limparPedidosExpiradosManual()"
@@ -2288,9 +2292,18 @@ document.addEventListener('DOMContentLoaded', function() {
             const cfg = (state.config && state.config.antiDuplicidadeConfig) || {};
             return {
                 autoExcluirAtivo: cfg.autoExcluirAtivo !== false,
-                tempoExpiracaoMin: Math.max(3, parseInt(cfg.tempoExpiracaoMin, 10) || 10),
+                tempoExpiracaoMin: Math.max(3, parseInt(cfg.tempoExpiracaoMin, 10) || 720),
                 janelaAntiDuplicidadeMin: Math.max(1, parseInt(cfg.janelaAntiDuplicidadeMin, 10) || 3)
             };
+        }
+
+        function formatExpireDurationLabel(mins) {
+            const m = parseInt(mins, 10) || 720;
+            if (m >= 60 && m % 60 === 0) {
+                const h = m / 60;
+                return h === 1 ? '1 hora' : `${h} horas`;
+            }
+            return `${m} min`;
         }
 
         function getOrderExpireMs(p) {
@@ -2305,6 +2318,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function formatRemainingCountdown(expireMs) {
             const diffSec = Math.max(0, Math.ceil((expireMs - Date.now()) / 1000));
+            if (diffSec >= 3600) {
+                const h = Math.floor(diffSec / 3600);
+                const m = Math.floor((diffSec % 3600) / 60);
+                return `${h}h ${String(m).padStart(2, '0')}m`;
+            }
             const m = Math.floor(diffSec / 60);
             const s = diffSec % 60;
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -2320,7 +2338,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         window.saveAntiDuplicidadeConfig = async () => {
             const autoExcluirAtivo = document.getElementById('conf-auto-excluir-ativo')?.checked !== false;
-            const tempoExpiracaoMin = Math.max(3, parseInt(document.getElementById('conf-auto-excluir-min')?.value, 10) || 10);
+            const tempoExpiracaoMin = Math.max(3, parseInt(document.getElementById('conf-auto-excluir-min')?.value, 10) || 720);
             const antiDuplicidadeConfig = {
                 ...getAntiDuplicidadeConfig(),
                 autoExcluirAtivo,
@@ -2330,7 +2348,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 await setDoc(doc(db, 'loja', 'config'), { antiDuplicidadeConfig }, { merge: true });
                 if (state.config) state.config.antiDuplicidadeConfig = antiDuplicidadeConfig;
                 toast(autoExcluirAtivo
-                    ? `Auto-exclusão ativa (${tempoExpiracaoMin} min sem confirmação no WhatsApp)! 🛡️`
+                    ? `Auto-exclusão ativa (${formatExpireDurationLabel(tempoExpiracaoMin)} sem confirmação no WhatsApp)! 🛡️`
                     : 'Auto-exclusão desativada (trava anti-duplicidade continua ativa).');
                 runAutoCleanExpiredOrders();
             } catch (e) {
